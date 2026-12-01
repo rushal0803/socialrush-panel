@@ -45,3 +45,14 @@ test("manual UPI route remains authenticated and uses one atomic service-only RP
 
 // This file intentionally does NOT certify deployed runtime config,
 // backend isolation, approved admin-role journey, or hosted transaction safety.
+
+
+test("atomic manual checkout rejects blocked profiles before wallet mutation", () => {
+  const migration = read("supabase/migrations/202612010001_block_blocked_accounts_in_atomic_manual_checkout.sql");
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.submit_manual_payment_order_atomic\(/);
+  assert.match(migration, /is_blocked IS TRUE/);
+  assert.match(migration, /RAISE EXCEPTION 'Account blocked'/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.submit_manual_payment_order_atomic/);
+  assert.match(migration, /TO service_role/);
+  assert.ok(migration.indexOf("RAISE EXCEPTION 'Account blocked'") < migration.indexOf("UPDATE public.profiles"), "blocked guard must run before wallet update");
+});
