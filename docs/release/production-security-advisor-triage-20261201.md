@@ -15,3 +15,8 @@ Read-only findings. **No privilege, policy or Auth setting was changed.** Supaba
 3. Remaining authenticated RPCs require per-function authz/body review; advisor alone does not establish exploitability.
 
 Reference: https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable
+
+## Read-only RPC body inspection follow-up
+- `checkout_custom_intent_with_wallet` (production): SECURITY DEFINER, uses `auth.uid()`, locks the checkout intent `FOR UPDATE`, checks ownership, intent details/status and existing order, checks wallet-split duplicate, and updates profile balance conditionally. These are positive controls, **not** proof of complete security; function remains exposed to authenticated users.
+- `create_wallet_payment` (production): SECURITY DEFINER, checks `auth.uid()`, validates amount >0 and <=500000, normalizes payment method, and inserts a **pending** credit transaction. No wallet balance credit was observed in this function body. Audit downstream settlement/webhooks separately for idempotency and provider authentication; do not infer an exploit from advisor warning alone.
+- No SQL changes, permission revokes or real payments performed during inspection.
