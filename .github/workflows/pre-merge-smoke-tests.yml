@@ -41,7 +41,9 @@ jobs:
       - name: Locked dependency high and critical advisory gate
         run: |
           mkdir -p artifacts/phase4
-          npm audit --audit-level=high --ignore-scripts --registry=https://registry.npmjs.org --json > artifacts/phase4/dependency-audit.json
+          npm audit --audit-level=high --ignore-scripts --registry=https://registry.npmjs.org --json > artifacts/phase4/dependency-audit.json || audit_status=$?
+          node -e 'const a=require("./artifacts/phase4/dependency-audit.json"); for(const [name,v] of Object.entries(a.vulnerabilities||{})){if(["high","critical"].includes(v.severity)) console.log(JSON.stringify({package:name,severity:v.severity,via:v.via,range:v.range,fixAvailable:v.fixAvailable}));}'
+          exit ${audit_status:-0}
       - run: npx tsc --noEmit
       - name: Phase 4 consent denial withdrawal replay and posted-period finance
         run: |
