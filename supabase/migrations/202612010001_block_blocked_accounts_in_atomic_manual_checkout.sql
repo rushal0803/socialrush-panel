@@ -1,6 +1,5 @@
--- QA-first security hardening. Apply only after the base atomic RPC exists.
--- Separate migration: QA has already applied the original function migration.
--- Keep EXECUTE restricted to service_role; never expose this RPC to authenticated users.
+-- QA-first migration: the base atomic function already exists in QA.
+-- This replacement preserves its logic and adds a blocked-account guard.
 CREATE OR REPLACE FUNCTION public.submit_manual_payment_order_atomic(
   p_user_id uuid,
   p_intent_id uuid,
@@ -37,12 +36,8 @@ BEGIN
   IF p_user_id IS NULL OR p_intent_id IS NULL OR p_client_request_id IS NULL THEN
     RAISE EXCEPTION 'Checkout identity required';
   END IF;
-  -- Defense in depth: do not trust only the HTTP route's account check.
-  -- This is rechecked inside the atomic transaction before any wallet debit.
-  IF EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = p_user_id AND is_blocked IS TRUE
-  ) THEN
+  -- Recheck account status inside the atomic transaction before any debit.
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE id = p_user_id AND is_blocked IS TRUE) THEN
     RAISE EXCEPTION 'Account blocked';
   END IF;
   IF v_reference !~ '^SR-[A-Z0-9-]{8,40}
@@ -183,8 +178,6 @@ BEGIN
     'wallet_applied',v_applied,'remaining',v_remaining,'duplicate',false);
 END;
 $function$;
-
-
      OR v_utr !~ '^[A-Z0-9-]{8,80}$' THEN
     RAISE EXCEPTION 'Invalid payment reference';
   END IF;
@@ -322,7 +315,6 @@ $function$;
     'wallet_applied',v_applied,'remaining',v_remaining,'duplicate',false);
 END;
 $function$;
-
 
 REVOKE ALL ON FUNCTION public.submit_manual_payment_order_atomic(uuid,uuid,uuid,text,text,text,numeric) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_manual_payment_order_atomic(uuid,uuid,uuid,text,text,text,numeric) TO service_role;
