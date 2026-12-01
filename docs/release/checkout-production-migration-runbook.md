@@ -97,3 +97,12 @@ Before any execution: manually inspect both scripts against the **actual product
 - QA migration list includes `block_blocked_accounts_in_atomic_manual_checkout_20261201`; production does not. Do not replay QA migration history into production.
 - QA Vercel key-name inventory shows Supabase URL, anon key, service role and DATABASE_URL; no payment-provider keys in the returned list. No secret values were retrieved. Key names alone cannot establish the runtime target or absence of egress.
 - **Remaining HOLD gates:** protected hosted synthetic checkout and independent QA runtime DB attestation, production backup/PITR restore test, legacy-RPC consumer audit, and backward-compatible expand/contract cutover with owner-approved rollback. Never apply the revoke-first QA migration to production ahead of the compatible app; old production manual checkout uses the authenticated legacy RPC.
+
+
+## Two-phase SQL candidate files — review only
+
+1. **Expand (before compatible app deploy):** `docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql`. Creates the blocked-account-aware atomic RPC, restricted to service_role. Does **not** revoke legacy checkout access. Validate production schema compatibility and rollback evidence first.
+2. **App cutover:** deploy the reviewed compatible application only after the new RPC exists and is verified; validate synthetic no-egress checkout and monitor. This step is **not** authorized by this draft.
+3. **Contract (after consumer audit and approved monitoring):** `docs/release/sql/legacy-checkout-contract-REVIEW-ONLY.sql`. Revokes four legacy authenticated grants. Must be delayed until no live consumer depends on them.
+
+Both files intentionally live outside `supabase/migrations` and are **not approved for execution**. The expand candidate uses the QA-tested atomic function body, but this does not replace full production compatibility, backup restore, hosted QA, or security review. The existing combined QA migration must **not** be replayed directly in production. No production writes were performed.
