@@ -86,3 +86,14 @@ Before any execution: manually inspect both scripts against the **actual product
 - QA-only migration `202612010001_block_blocked_accounts_in_atomic_manual_checkout.sql` applied successfully; confirmed blocked-account guard present and `authenticated` cannot execute atomic RPC while `service_role` can. This is a DB definition/permission verification, not a synthetic end-to-end payment test.
 - QA Vercel environment key names include Supabase URL/anon/service-role and DATABASE_URL; no Cashfree, Razorpay or SMM provider keys are listed. Values were not decrypted. This is configuration evidence, **not proof** of hosted backend isolation or zero egress.
 - **GO/HOLD: HOLD** pending dependency security fix, latest full green CI, hosted isolation evidence, current backup restore, and coordinated cutover signoff.
+
+
+## Release evidence refresh — 1 Dec 2026 (draft only)
+
+- Dependency advisory `GHSA-ghv9-86vm-4v8m` resolved by pinning published `cross-spawn@7.1.0` in the package override and lockfile; the earlier attempted `7.0.7` version was unavailable and is **not** the final candidate.
+- GitHub Actions run `46691034779` for commit `76eb2b2f86fcfac5f999c6e764c064530285a66c`: isolated PostgreSQL wallet/replay job **PASS** and integrated typecheck, security audit, build and smoke job **PASS**. Performance-evidence job skipped (non-release).
+- Vercel isolated QA deployment `dpl_7PoEUmDabwP7VPnfnAj5FHShraBd` is **READY** at exact commit `76eb2b2f86fcfac5f999c6e764c064530285a66c`. This proves successful deployment, **not** authenticated checkout safety or runtime backend isolation.
+- Read-only row-count comparison: QA `orders=0`, `transactions=0`, `services=59`; production `orders=1043`, `transactions=704`, `services=62`. These are independent DB snapshots and do not prove the deployed QA runtime points to QA.
+- QA migration list includes `block_blocked_accounts_in_atomic_manual_checkout_20261201`; production does not. Do not replay QA migration history into production.
+- QA Vercel key-name inventory shows Supabase URL, anon key, service role and DATABASE_URL; no payment-provider keys in the returned list. No secret values were retrieved. Key names alone cannot establish the runtime target or absence of egress.
+- **Remaining HOLD gates:** protected hosted synthetic checkout and independent QA runtime DB attestation, production backup/PITR restore test, legacy-RPC consumer audit, and backward-compatible expand/contract cutover with owner-approved rollback. Never apply the revoke-first QA migration to production ahead of the compatible app; old production manual checkout uses the authenticated legacy RPC.
