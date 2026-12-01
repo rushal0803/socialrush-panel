@@ -65,3 +65,15 @@ Before any execution: manually inspect both scripts against the **actual product
 - Monitor live errors and reconciliation; use verified restore/runbook if a regression is found.
 
 **GO/HOLD**: HOLD until *all* gates are documented and owner approval covers the exact candidate. No automatic production merge, deploy or DB writes.
+
+## Read-only verification update — 1 Dec 2026
+
+- GitHub pre-merge smoke workflow for commit `2655d924e9ba66e4edb2f15f150d3c6634767264`: completed successfully (run 45011508270). This is **offline CI**, not independent hosted QA evidence.
+- Vercel isolated QA deployment `dpl_CXkC6QgSMjweWEDL7QJWzjqjR7d1` is READY at the above commit. Production deployment `dpl_2XEbe4FUzHUiSg1v2GformgEzKrg` remains READY at older main commit `4c3a0d27951b9c6fb1fe88fa8e382c46b7ed601a`. Neither state proves a safe end-to-end payment flow.
+- Supabase migration lists: production 119, QA 155. QA includes security migrations recorded as `20261121215038` and `20261121223529`; production lacks them. Repository migration filenames differ from the recorded QA versions. **Do not bulk push or assume migration IDs map one-to-one.**
+- Compared production and QA on 9 RLS policy expressions (`qual`/`with_check`) for orders, transactions, checkout_intents and profiles: identical. RLS is enabled on these four tables and services in both projects. This does not prove all access paths are safe.
+- Compared 15 checkout-relevant column names and types across production/QA: identical for the inspected subset. This is not full schema compatibility.
+- Compared the current production and QA `checkout_custom_intent_with_wallet` definitions: QA adds a blocked-profile guard; no existing function lines were removed. This is a source diff, not a hosted test.
+- Existing `apply_wallet_to_manual_checkout` and `checkout_custom_intent_with_wallet` are owned by postgres and SECURITY DEFINER in both databases. New atomic RPC is QA-only and SECURITY DEFINER, owned by postgres.
+- **Deployment dependency:** production main's manual-UPI API calls the old `apply_wallet_to_manual_checkout` RPC with the authenticated client. The QA migration revokes that execution grant. Applying this migration ahead of the compatible API deployment will break manual checkout. Review a coordinated cutover or safe backward-compatible expand/contract staging; do not run permission revocations independently.
+- **Still unverified:** independent hosted QA DB isolation; tested current production restore/PITR and recovery time; unknown external legacy RPC consumers; precise cutover/rollback procedure and GO sign-off. No production DB writes or deployments were made by these checks.
