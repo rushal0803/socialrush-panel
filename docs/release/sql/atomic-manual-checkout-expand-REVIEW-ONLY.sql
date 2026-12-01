@@ -7,6 +7,9 @@
 
 -- QA-first migration: the base atomic function already exists in QA.
 -- This replacement preserves its logic and adds a blocked-account guard.
+-- Keep CREATE/REPLACE, REVOKE and GRANT atomic in one transaction.
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.submit_manual_payment_order_atomic(
   p_user_id uuid,
   p_intent_id uuid,
@@ -188,3 +191,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.submit_manual_payment_order_atomic(uuid,uuid,uuid,text,text,text,numeric) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_manual_payment_order_atomic(uuid,uuid,uuid,text,text,text,numeric) TO service_role;
+
+COMMIT;
