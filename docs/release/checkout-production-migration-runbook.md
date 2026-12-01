@@ -77,3 +77,12 @@ Before any execution: manually inspect both scripts against the **actual product
 - Existing `apply_wallet_to_manual_checkout` and `checkout_custom_intent_with_wallet` are owned by postgres and SECURITY DEFINER in both databases. New atomic RPC is QA-only and SECURITY DEFINER, owned by postgres.
 - **Deployment dependency:** production main's manual-UPI API calls the old `apply_wallet_to_manual_checkout` RPC with the authenticated client. The QA migration revokes that execution grant. Applying this migration ahead of the compatible API deployment will break manual checkout. Review a coordinated cutover or safe backward-compatible expand/contract staging; do not run permission revocations independently.
 - **Still unverified:** independent hosted QA DB isolation; tested current production restore/PITR and recovery time; unknown external legacy RPC consumers; precise cutover/rollback procedure and GO sign-off. No production DB writes or deployments were made by these checks.
+
+## Latest CI security gate — 1 Dec 2026
+
+- Head `7f66490f5e922a846688fdf7de1e7ddad0733726` workflow run `46683549033` **FAILED**. Isolated PostgreSQL wallet/replay job passed, but the typecheck/build job stopped at its locked-dependency high/critical audit gate.
+- Audit reported **critical** `cross-spawn` versions `7.0.0–7.0.6`, advisory `GHSA-ghv9-86vm-4v8m` (Windows batch-file command injection); `fixAvailable: true`. Do **not** disable or downgrade the audit gate.
+- Required fix: update transitive dependency resolution and committed npm lockfile to a patched `cross-spawn` release (7.0.7 or later in 7.x), run `npm ci` and `npm audit --audit-level=high`, then rerun complete PR CI. Inspect other vulnerabilities as part of this work.
+- QA-only migration `202612010001_block_blocked_accounts_in_atomic_manual_checkout.sql` applied successfully; confirmed blocked-account guard present and `authenticated` cannot execute atomic RPC while `service_role` can. This is a DB definition/permission verification, not a synthetic end-to-end payment test.
+- QA Vercel environment key names include Supabase URL/anon/service-role and DATABASE_URL; no Cashfree, Razorpay or SMM provider keys are listed. Values were not decrypted. This is configuration evidence, **not proof** of hosted backend isolation or zero egress.
+- **GO/HOLD: HOLD** pending dependency security fix, latest full green CI, hosted isolation evidence, current backup restore, and coordinated cutover signoff.
