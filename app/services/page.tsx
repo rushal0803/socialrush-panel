@@ -88,7 +88,7 @@ export default async function ServicesPage({ searchParams }: ServicesPageProps) 
     const service = getServiceById(code);
     return service ? [{ platform: service.platform, name: databaseNames[code] ?? service.name, code }] : [];
   }));
-  const resolvedLiveServices = liveOnlyCodes.map((code) => {
+  const resolvedLiveServices = liveOnlyCodes.map((code): SmmService | null => {
     const fallback = getServiceById(code);
     if (!fallback) return null;
     const live = liveFacts.get(code);
