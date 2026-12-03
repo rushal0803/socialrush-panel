@@ -95,6 +95,9 @@ export default async function ServicesPage({ searchParams }: ServicesPageProps) 
     if (!live?.available || !Number.isFinite(live.rate) || live.rate <= 0 || live.min <= 0 || live.max < live.min) return null;
     return {
       ...fallback,
+      // This entry was verified against the active live catalog above.
+      // The public card may show its fetched rate; checkout still revalidates.
+      requiresLiveCatalogFacts: false,
       pricePer1000: live.rate,
       minQuantity: live.min,
       maxQuantity: live.max,
