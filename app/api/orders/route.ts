@@ -19,18 +19,29 @@ async function saveInitialCount(
     customerNote?: string | null;
   },
 ) {
-  const detection = await detectPublicCount({
-    url: input.link,
-    platform: input.platform,
-    serviceName: input.serviceName,
-    serviceCode: input.serviceCode,
-  }).catch(() => ({
-    success: false,
-    count: null,
-    platform: input.platform || "unknown",
-    type: "unknown",
-    message: "Starting count could not be detected. Please enter it manually.",
-  }));
+  // QA and development must not contact social platforms or YouTube APIs.
+  // Production keeps the existing best-effort starting-count detection.
+  const noExternalDetection = process.env.VERCEL_ENV !== "production";
+  const detection = noExternalDetection
+    ? {
+        success: false,
+        count: null,
+        platform: input.platform || "unknown",
+        type: "unknown",
+        message: "Automatic starting-count detection is disabled outside production. Enter the count manually.",
+      }
+    : await detectPublicCount({
+        url: input.link,
+        platform: input.platform,
+        serviceName: input.serviceName,
+        serviceCode: input.serviceCode,
+      }).catch(() => ({
+        success: false,
+        count: null,
+        platform: input.platform || "unknown",
+        type: "unknown",
+        message: "Starting count could not be detected. Please enter it manually.",
+      }));
 
   await supabase.rpc("set_initial_order_count", {
     p_order_id: input.orderId,

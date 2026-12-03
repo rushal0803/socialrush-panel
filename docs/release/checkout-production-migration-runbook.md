@@ -1,0 +1,108 @@
+# SocialRUSH checkout security — production migration preflight (HOLD)
+
+Status: **NOT APPROVED FOR PRODUCTION EXECUTION**. This is a read-only release plan attached to draft PR #770, stacked on #769. No migration, payment, order or provider action is authorized by this document.
+
+## Verified evidence (22 Nov 2026)
+
+- QA project: `imcysruvfjsexdppxcwc`; production: `valclbfoassmfyixwnyv`.
+- QA has the `submit_manual_payment_order_atomic` RPC executable by `service_role` only. Production has no such function.
+- QA: `apply_wallet_to_manual_checkout`, `checkout_campaign_with_wallet`, `place_campaign`, `place_order` are **not** executable by `authenticated` or `anon`. Production currently allows `authenticated` to execute those four functions.
+- Both environments allow the current wallet-only RPC `checkout_custom_intent_with_wallet` to `authenticated` (required by the existing customer flow). QA has a blocked-user guard; production does not yet have the vetted QA replacement.
+- Recorded migration counts differ (QA 155, production 119). **Do not run an unreviewed `supabase db push` or bulk replay history.**
+- Offline source guard and PostgreSQL wallet fixtures passed in CI, but these do not establish isolated hosted end-to-end transaction safety.
+
+## Mandatory release gates
+
+1. Confirm current production owner, approved rollback contacts and a restorable production backup/PITR snapshot **with tested restore**, retaining evidence and timestamp. Don't assume backups are active from a dashboard label.
+2. Confirm exact target code commit, PR review, required GitHub CI checks, and compatible production schema/function signatures. Staged application must be *forward-only* and narrowly scoped to two reviewed QA migration bodies, not the entire divergent history. Confirm application ordering and naming with the operator.
+3. Reconcile any downstream code or external client that still invokes legacy RPCs. Revoking those four permissions may break unrecognized consumers; check access logs and callsites before applying.
+4. Verify independently that the protected QA runtime points to the isolated QA database, using a harmless authenticated read and independently checking the corresponding QA-only fixture. No production or payment tokens in evidence.
+5. Hosted QA test with explicitly synthetic user/service/order and no real payment, provider, webhook, email or cron egress. Verify partial wallet split, exact idempotent retry, mismatched UTR/reference/method conflict, blocked user, duplicate transaction, and forced rollback, then restore/delete fixtures. SQL rollback-only tests are separate evidence.
+6. Review security-definer function grants, RLS, backup, migration rollback/restore, customer-impact window and GO sign-off.
+
+## Read-only SQL preflight — run separately in QA and production
+
+```sql
+select current_database() as database_name,
+  (select count(*) from supabase_migrations.schema_migrations) as migration_count;
+
+select n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signature,
+ has_function_privilege('authenticated',p.oid,'EXECUTE') as authenticated_execute,
+ has_function_privilege('anon',p.oid,'EXECUTE') as anon_execute,
+ has_function_privilege('service_role',p.oid,'EXECUTE') as service_execute
+from pg_proc p
+join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public'
+  and p.proname in (
+    'submit_manual_payment_order_atomic',
+    'apply_wallet_to_manual_checkout',
+    'checkout_campaign_with_wallet',
+    'place_order',
+    'place_campaign',
+    'checkout_custom_intent_with_wallet'
+  )
+order by signature;
+
+select version,name from supabase_migrations.schema_migrations
+where name ilike '%atomic_manual%' or name ilike '%blocked_wallet%' or name ilike '%legacy_checkout%'
+order by version;
+```
+
+## Migration candidates for an operator to review (do NOT apply automatically)
+
+- `supabase/migrations/202611210001_secure_legacy_checkout_and_atomic_manual_submission.sql`: atomic manual order and restricted legacy RPC grants.
+- `supabase/migrations/202611220001_reject_blocked_wallet_checkout_rpc.sql`: blocked-user protection in the wallet-only RPC.
+
+Before any execution: manually inspect both scripts against the **actual production schema** and current code release dependency; confirm precise privileges, defaults, ownership, dependent objects, recorded migration mapping, and whether replacement semantics preserve existing legitimate wallet-only checkout.
+
+## Post-migration verification (only after later authorized deployment)
+
+- Exactly the expected signature/grant diff and no unrelated schema changes.
+- Authenticated customers cannot execute four obsolete RPCs; service role can execute the atomic RPC.
+- Approved wallet-only checkout still works for eligible users and denies blocked accounts.
+- No duplicate wallet debit; consistent idempotency and order state; reconcile balances with actual ledger.
+- No unintended customer orders, payments, fulfillment calls, analytics or notifications during smoke testing.
+- Monitor live errors and reconciliation; use verified restore/runbook if a regression is found.
+
+**GO/HOLD**: HOLD until *all* gates are documented and owner approval covers the exact candidate. No automatic production merge, deploy or DB writes.
+
+## Read-only verification update — 1 Dec 2026
+
+- GitHub pre-merge smoke workflow for commit `2655d924e9ba66e4edb2f15f150d3c6634767264`: completed successfully (run 45011508270). This is **offline CI**, not independent hosted QA evidence.
+- Vercel isolated QA deployment `dpl_CXkC6QgSMjweWEDL7QJWzjqjR7d1` is READY at the above commit. Production deployment `dpl_2XEbe4FUzHUiSg1v2GformgEzKrg` remains READY at older main commit `4c3a0d27951b9c6fb1fe88fa8e382c46b7ed601a`. Neither state proves a safe end-to-end payment flow.
+- Supabase migration lists: production 119, QA 155. QA includes security migrations recorded as `20261121215038` and `20261121223529`; production lacks them. Repository migration filenames differ from the recorded QA versions. **Do not bulk push or assume migration IDs map one-to-one.**
+- Compared production and QA on 9 RLS policy expressions (`qual`/`with_check`) for orders, transactions, checkout_intents and profiles: identical. RLS is enabled on these four tables and services in both projects. This does not prove all access paths are safe.
+- Compared 15 checkout-relevant column names and types across production/QA: identical for the inspected subset. This is not full schema compatibility.
+- Compared the current production and QA `checkout_custom_intent_with_wallet` definitions: QA adds a blocked-profile guard; no existing function lines were removed. This is a source diff, not a hosted test.
+- Existing `apply_wallet_to_manual_checkout` and `checkout_custom_intent_with_wallet` are owned by postgres and SECURITY DEFINER in both databases. New atomic RPC is QA-only and SECURITY DEFINER, owned by postgres.
+- **Deployment dependency:** production main's manual-UPI API calls the old `apply_wallet_to_manual_checkout` RPC with the authenticated client. The QA migration revokes that execution grant. Applying this migration ahead of the compatible API deployment will break manual checkout. Review a coordinated cutover or safe backward-compatible expand/contract staging; do not run permission revocations independently.
+- **Still unverified:** independent hosted QA DB isolation; tested current production restore/PITR and recovery time; unknown external legacy RPC consumers; precise cutover/rollback procedure and GO sign-off. No production DB writes or deployments were made by these checks.
+
+## Latest CI security gate — 1 Dec 2026
+
+- Head `7f66490f5e922a846688fdf7de1e7ddad0733726` workflow run `46683549033` **FAILED**. Isolated PostgreSQL wallet/replay job passed, but the typecheck/build job stopped at its locked-dependency high/critical audit gate.
+- Audit reported **critical** `cross-spawn` versions `7.0.0–7.0.6`, advisory `GHSA-ghv9-86vm-4v8m` (Windows batch-file command injection); `fixAvailable: true`. Do **not** disable or downgrade the audit gate.
+- Required fix: update transitive dependency resolution and committed npm lockfile to a patched `cross-spawn` release (7.0.7 or later in 7.x), run `npm ci` and `npm audit --audit-level=high`, then rerun complete PR CI. Inspect other vulnerabilities as part of this work.
+- QA-only migration `202612010001_block_blocked_accounts_in_atomic_manual_checkout.sql` applied successfully; confirmed blocked-account guard present and `authenticated` cannot execute atomic RPC while `service_role` can. This is a DB definition/permission verification, not a synthetic end-to-end payment test.
+- QA Vercel environment key names include Supabase URL/anon/service-role and DATABASE_URL; no Cashfree, Razorpay or SMM provider keys are listed. Values were not decrypted. This is configuration evidence, **not proof** of hosted backend isolation or zero egress.
+- **GO/HOLD: HOLD** pending dependency security fix, latest full green CI, hosted isolation evidence, current backup restore, and coordinated cutover signoff.
+
+
+## Release evidence refresh — 1 Dec 2026 (draft only)
+
+- Dependency advisory `GHSA-ghv9-86vm-4v8m` resolved by pinning published `cross-spawn@7.1.0` in the package override and lockfile; the earlier attempted `7.0.7` version was unavailable and is **not** the final candidate.
+- GitHub Actions run `46691034779` for commit `76eb2b2f86fcfac5f999c6e764c064530285a66c`: isolated PostgreSQL wallet/replay job **PASS** and integrated typecheck, security audit, build and smoke job **PASS**. Performance-evidence job skipped (non-release).
+- Vercel isolated QA deployment `dpl_7PoEUmDabwP7VPnfnAj5FHShraBd` is **READY** at exact commit `76eb2b2f86fcfac5f999c6e764c064530285a66c`. This proves successful deployment, **not** authenticated checkout safety or runtime backend isolation.
+- Read-only row-count comparison: QA `orders=0`, `transactions=0`, `services=59`; production `orders=1043`, `transactions=704`, `services=62`. These are independent DB snapshots and do not prove the deployed QA runtime points to QA.
+- QA migration list includes `block_blocked_accounts_in_atomic_manual_checkout_20261201`; production does not. Do not replay QA migration history into production.
+- QA Vercel key-name inventory shows Supabase URL, anon key, service role and DATABASE_URL; no payment-provider keys in the returned list. No secret values were retrieved. Key names alone cannot establish the runtime target or absence of egress.
+- **Remaining HOLD gates:** protected hosted synthetic checkout and independent QA runtime DB attestation, production backup/PITR restore test, legacy-RPC consumer audit, and backward-compatible expand/contract cutover with owner-approved rollback. Never apply the revoke-first QA migration to production ahead of the compatible app; old production manual checkout uses the authenticated legacy RPC.
+
+
+## Two-phase SQL candidate files — review only
+
+1. **Expand (before compatible app deploy):** `docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql`. Creates the blocked-account-aware atomic RPC, restricted to service_role. Does **not** revoke legacy checkout access. Validate production schema compatibility and rollback evidence first.
+2. **App cutover:** deploy the reviewed compatible application only after the new RPC exists and is verified; validate synthetic no-egress checkout and monitor. This step is **not** authorized by this draft.
+3. **Contract (after consumer audit and approved monitoring):** `docs/release/sql/legacy-checkout-contract-REVIEW-ONLY.sql`. Revokes four legacy authenticated grants. Must be delayed until no live consumer depends on them.
+
+Both files intentionally live outside `supabase/migrations` and are **not approved for execution**. The expand candidate uses the QA-tested atomic function body, but this does not replace full production compatibility, backup restore, hosted QA, or security review. The existing combined QA migration must **not** be replayed directly in production. No production writes were performed.
