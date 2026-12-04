@@ -121,3 +121,12 @@ test("manual payment rejects malformed intent totals before wallet application",
   assert.ok(totalGuard >= 0 && walletApplication > totalGuard);
   assert.match(route.slice(totalGuard, route.indexOf("return NextResponse.json", totalGuard)), /!Number\.isSafeInteger\(Number\(intent\.total_paise\)\)/);
 });
+
+
+test("manual checkout rejects fractional-paise wallet amounts", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const validation = route.indexOf("if (!Number.isFinite(expectedWalletApplied)");
+  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  assert.ok(validation >= 0 && walletApplication > validation);
+  assert.match(route.slice(validation, route.indexOf("return NextResponse.json", validation)), /Math\.abs\(expectedWalletApplied \* 100 - Math\.round\(expectedWalletApplied \* 100\)\) > 1e-7/);
+});
