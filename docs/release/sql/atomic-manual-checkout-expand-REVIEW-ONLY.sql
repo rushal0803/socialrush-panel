@@ -75,7 +75,11 @@ BEGIN
       AND client_request_id=p_client_request_id;
     IF NOT FOUND OR v_order.payment_status <> 'verification_pending'
        OR position('UTR: '||v_utr||'.' IN coalesce(v_order.customer_note,'')) = 0
-       OR position('Payment Ref: '||v_reference||'.' IN coalesce(v_order.customer_note,'')) = 0 THEN
+       OR position('Payment Ref: '||v_reference||'.' IN coalesce(v_order.customer_note,'')) = 0
+       OR v_order.customer_note NOT LIKE (CASE p_payment_method
+         WHEN 'bank_transfer' THEN 'Bank transfer (IMPS/NEFT)'
+         WHEN 'usdt_trc20' THEN 'USDT (TRC20)'
+         ELSE 'UPI' END) || ' payment submitted for verification.%' THEN
       RAISE EXCEPTION 'Checkout already completed by different payment';
     END IF;
     RETURN jsonb_build_object('id',v_order.id,'public_order_id',v_order.public_order_id,
