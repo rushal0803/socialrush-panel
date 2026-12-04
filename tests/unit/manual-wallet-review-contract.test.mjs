@@ -102,3 +102,13 @@ test("checkout intent validates live catalog price before creating an order inte
   assert.ok(livePricing >= 0 && invalidTotal > livePricing && adminClient > invalidTotal, "live price must be checked before privileged intent creation");
   assert.match(route.slice(invalidTotal, adminClient), /Calculated total is invalid for this quantity/);
 });
+
+
+test("package catalog never publishes zero-rate or malformed live service tiers", () => {
+  const catalog = readFileSync("lib/package-catalog.server.ts", "utf8");
+  assert.match(catalog, /\.eq\("status", "active"\)\.eq\("is_active", true\)\.eq\("accepts_new_orders", true\)/);
+  assert.match(catalog, /row\.health_status === "paused"/);
+  assert.match(catalog, /!Number\.isFinite\(rate\) \|\| rate <= 0/);
+  assert.match(catalog, /!Number\.isSafeInteger\(min\) \|\| min <= 0/);
+  assert.match(catalog, /!Number\.isSafeInteger\(max\) \|\| max < min/);
+});
