@@ -145,7 +145,8 @@ BEGIN
   IF NOT FOUND OR v_balance IS NULL OR v_balance < 0 THEN
     RAISE EXCEPTION 'Customer wallet unavailable';
   END IF;
-  v_applied:=least(v_balance,v_total);
+  -- Wallet debits must use currency precision even if a legacy balance has extra decimals.
+  v_applied:=round(least(v_balance,v_total),2);
   IF round(v_applied,2) <> p_expected_wallet THEN
     RAISE EXCEPTION 'Wallet balance changed; refresh checkout';
   END IF;
