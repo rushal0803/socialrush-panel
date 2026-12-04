@@ -169,3 +169,14 @@ test("atomic checkout replay checks the original payment method as well as UTR",
   assert.match(replay, /WHEN 'bank_transfer' THEN 'Bank transfer \(IMPS\/NEFT\)'/);
   assert.match(replay, /WHEN 'usdt_trc20' THEN 'USDT \(TRC20\)'/);
 });
+
+
+test("manual checkout replay paths validate matching UTR, reference and method", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const requestPath = route.slice(route.indexOf("const { data: existingByRequest"), route.indexOf("const { data: existingUtr"));
+  const utrPath = route.slice(route.indexOf("const { data: existingUtr"), route.indexOf("const { data: existingWalletPayment"));
+  assert.match(requestPath, /existingByRequestError/);
+  assert.match(requestPath, /isSameManualPayment\(existingByRequest, paymentReference, utr, paymentMethod\)/);
+  assert.match(utrPath, /isSameManualPayment\(existingUtr, paymentReference, utr, paymentMethod\)/);
+  assert.match(utrPath, /customer_note: _note/);
+});
