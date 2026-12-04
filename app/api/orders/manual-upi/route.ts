@@ -56,7 +56,8 @@ export async function POST(request: NextRequest) {
     if (campaign.client_id && intent.client_id && campaign.client_id !== intent.client_id) return NextResponse.json({ error: "The checkout client and campaign no longer match." }, { status: 409 });
   }
 
-  const { data: service } = await admin.from("services").select("id,name,platform,rate,min,max,status,is_active,accepts_new_orders,health_status").eq("id", intent.service_id).maybeSingle();
+  const { data: service, error: serviceError } = await admin.from("services").select("id,name,platform,rate,min,max,status,is_active,accepts_new_orders,health_status").eq("id", intent.service_id).maybeSingle();
+  if (serviceError) return NextResponse.json({ error: "Unable to verify service availability. Please try again before paying." }, { status: 503 });
   if (!service || service.status !== "active" || service.is_active !== true || service.accepts_new_orders === false || service.health_status === "paused" || !Number.isFinite(Number(service.rate)) || Number(service.rate) <= 0) return NextResponse.json({ error: "This service is temporarily unavailable. Please contact support before paying again." }, { status: 409 });
 
   const requestedQuantity = Number(intent.quantity);
