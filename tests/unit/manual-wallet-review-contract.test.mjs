@@ -92,3 +92,13 @@ test("manual payment validates quantity bounds before wallet application", () =>
   assert.match(guard, /requestedQuantity < Number\(service\.min\)/);
   assert.match(guard, /requestedQuantity > Number\(service\.max\)/);
 });
+
+
+test("checkout intent validates live catalog price before creating an order intent", () => {
+  const route = readFileSync("app/api/checkout/intent/route.ts", "utf8");
+  const livePricing = route.indexOf("totalPaise = Math.round((requestedQuantity * Number(matchedService.rate) * 100) / 1000)");
+  const invalidTotal = route.indexOf("if (!Number.isSafeInteger(totalPaise) || totalPaise <= 0)");
+  const adminClient = route.indexOf("const admin = createAdminClient", invalidTotal);
+  assert.ok(livePricing >= 0 && invalidTotal > livePricing && adminClient > invalidTotal, "live price must be checked before privileged intent creation");
+  assert.match(route.slice(invalidTotal, adminClient), /Calculated total is invalid for this quantity/);
+});
