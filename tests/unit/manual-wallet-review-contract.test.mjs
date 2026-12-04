@@ -149,3 +149,12 @@ test("manual checkout uses atomic wallet and order submission", () => {
   assert.doesNotMatch(route, /admin\.from\("orders"\)\.insert/);
   assert.match(route, /requireActiveAccountApi\(supabase, user\.id\)/);
 });
+
+
+test("atomic manual checkout SQL rejects zero-rate or disabled services before debit", () => {
+  const sql = readFileSync("docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql", "utf8");
+  const guard = sql.indexOf("AND is_active IS TRUE AND accepts_new_orders IS TRUE");
+  const debit = sql.indexOf("UPDATE public.profiles SET balance=balance-v_applied");
+  assert.ok(guard >= 0 && debit > guard);
+  assert.match(sql.slice(guard, debit), /AND rate IS NOT NULL AND rate > 0/);
+});
