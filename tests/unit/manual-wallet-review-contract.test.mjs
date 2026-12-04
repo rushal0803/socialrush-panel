@@ -180,3 +180,11 @@ test("manual checkout replay paths validate matching UTR, reference and method",
   assert.match(utrPath, /isSameManualPayment\(existingUtr, paymentReference, utr, paymentMethod\)/);
   assert.match(utrPath, /customer_note: _note/);
 });
+
+
+test("atomic checkout migration restricts RPC execution to service_role", () => {
+  const sql = readFileSync("docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql", "utf8");
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) FROM PUBLIC, anon, authenticated;/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) TO service_role;/);
+  assert.match(sql, /IF coalesce\(auth\.jwt\(\)->>'role',''\) <> 'service_role' THEN/);
+});
