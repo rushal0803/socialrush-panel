@@ -73,7 +73,7 @@ test("one-click wallet approval records admin identity and preserves atomic RPC"
 test("manual payment blocks zero-rate and inactive services before wallet application", () => {
   const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
   const serviceGuard = route.indexOf('if (!service || service.status !== "active"');
-  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
   assert.ok(serviceGuard >= 0 && walletApplication > serviceGuard, "service eligibility must be checked before wallet application");
   const guard = route.slice(serviceGuard, route.indexOf("return NextResponse.json", serviceGuard));
   assert.match(guard, /service\.is_active !== true/);
@@ -84,7 +84,7 @@ test("manual payment blocks zero-rate and inactive services before wallet applic
 test("manual payment validates quantity bounds before wallet application", () => {
   const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
   const quantityGuard = route.indexOf("if (!Number.isSafeInteger(requestedQuantity)");
-  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
   assert.ok(quantityGuard >= 0 && walletApplication > quantityGuard);
   const guard = route.slice(quantityGuard, route.indexOf("return NextResponse.json", quantityGuard));
   assert.match(guard, /Number\.isSafeInteger\(Number\(service\.min\)\)/);
@@ -117,7 +117,7 @@ test("package catalog never publishes zero-rate or malformed live service tiers"
 test("manual payment rejects malformed intent totals before wallet application", () => {
   const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
   const totalGuard = route.indexOf('if (intent.currency !== "INR"');
-  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
   assert.ok(totalGuard >= 0 && walletApplication > totalGuard);
   assert.match(route.slice(totalGuard, route.indexOf("return NextResponse.json", totalGuard)), /!Number\.isSafeInteger\(Number\(intent\.total_paise\)\)/);
 });
@@ -126,7 +126,7 @@ test("manual payment rejects malformed intent totals before wallet application",
 test("manual checkout rejects fractional-paise wallet amounts", () => {
   const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
   const validation = route.indexOf("if (!Number.isFinite(expectedWalletApplied)");
-  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
   assert.ok(validation >= 0 && walletApplication > validation);
   assert.match(route.slice(validation, route.indexOf("return NextResponse.json", validation)), /Math\.abs\(expectedWalletApplied \* 100 - Math\.round\(expectedWalletApplied \* 100\)\) > 1e-7/);
 });
@@ -136,7 +136,16 @@ test("manual checkout fails closed on service lookup errors", () => {
   const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
   const lookup = route.indexOf('const { data: service, error: serviceError }');
   const lookupErrorGuard = route.indexOf('if (serviceError)', lookup);
-  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
   assert.ok(lookup >= 0 && lookupErrorGuard > lookup && walletApplication > lookupErrorGuard);
   assert.match(route.slice(lookupErrorGuard, walletApplication), /status: 503/);
+});
+
+
+test("manual checkout uses atomic wallet and order submission", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  assert.match(route, /admin\.rpc\("submit_manual_payment_order_atomic"/);
+  assert.doesNotMatch(route, /supabase\.rpc\("apply_wallet_to_manual_checkout"/);
+  assert.doesNotMatch(route, /admin\.from\("orders"\)\.insert/);
+  assert.match(route, /requireActiveAccountApi\(supabase, user\.id\)/);
 });
