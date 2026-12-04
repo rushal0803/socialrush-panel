@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   if (!PAYMENT_REF_PATTERN.test(paymentReference)) return NextResponse.json({ error: "Payment reference is invalid." }, { status: 422 });
   if (!PAYMENT_METHODS.has(paymentMethod)) return NextResponse.json({ error: "Unsupported payment method." }, { status: 422 });
   if (!UTR_PATTERN.test(utr)) return NextResponse.json({ error: "Enter a valid UTR / transaction ID from your successful payment." }, { status: 422 });
-  if (!Number.isFinite(expectedWalletApplied) || expectedWalletApplied < 0) return NextResponse.json({ error: "Wallet amount is invalid. Please refresh checkout." }, { status: 422 });
+  if (!Number.isFinite(expectedWalletApplied) || expectedWalletApplied < 0 || !Number.isSafeInteger(Math.round(expectedWalletApplied * 100)) || Math.abs(expectedWalletApplied * 100 - Math.round(expectedWalletApplied * 100)) > 1e-7) return NextResponse.json({ error: "Wallet amount is invalid. Please refresh checkout." }, { status: 422 });
 
   const admin = createAdminClient();
   const { data: intent, error: intentError } = await admin.from("checkout_intents").select("id,user_id,client_request_id,service_id,service_code,quantity,destination_link,package_name,notes,total_paise,currency,status,order_id,expires_at,client_id,campaign_id").eq("id", intentId).maybeSingle();
