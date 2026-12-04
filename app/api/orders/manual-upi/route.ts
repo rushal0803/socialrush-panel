@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     if (existingOrder) return NextResponse.json({ data: existingOrder, duplicate: true });
   }
   if (intent.status !== "created" || new Date(intent.expires_at).getTime() <= Date.now()) return NextResponse.json({ error: "This checkout session has expired. Please review the order again." }, { status: 409 });
-  if (intent.currency !== "INR" || Number(intent.total_paise) <= 0) return NextResponse.json({ error: "Checkout amount is invalid." }, { status: 409 });
+  if (intent.currency !== "INR" || !Number.isSafeInteger(Number(intent.total_paise)) || Number(intent.total_paise) <= 0) return NextResponse.json({ error: "Checkout amount is invalid." }, { status: 409 });
 
   if (intent.client_id) {
     const { data: client } = await admin.from("customer_clients").select("id").eq("id", intent.client_id).eq("user_id", user.id).maybeSingle();
