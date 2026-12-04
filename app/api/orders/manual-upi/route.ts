@@ -59,6 +59,9 @@ export async function POST(request: NextRequest) {
   const { data: service } = await admin.from("services").select("id,name,platform,rate,min,max,status,is_active,accepts_new_orders,health_status").eq("id", intent.service_id).maybeSingle();
   if (!service || service.status !== "active" || service.is_active !== true || service.accepts_new_orders === false || service.health_status === "paused" || !Number.isFinite(Number(service.rate)) || Number(service.rate) <= 0) return NextResponse.json({ error: "This service is temporarily unavailable. Please contact support before paying again." }, { status: 409 });
 
+  const requestedQuantity = Number(intent.quantity);
+  if (!Number.isSafeInteger(requestedQuantity) || requestedQuantity < Number(service.min) || requestedQuantity > Number(service.max)) return NextResponse.json({ error: "This service quantity is no longer available. Please review your order again." }, { status: 409 });
+
   const { data: existingByRequest } = await admin.from("orders").select("id,public_order_id,status,payment_status").eq("user_id", user.id).eq("client_request_id", clientRequestId).maybeSingle();
   if (existingByRequest) return NextResponse.json({ data: existingByRequest, duplicate: true });
 
