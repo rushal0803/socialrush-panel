@@ -158,3 +158,14 @@ test("atomic manual checkout SQL rejects zero-rate or disabled services before d
   assert.ok(guard >= 0 && debit > guard);
   assert.match(sql.slice(guard, debit), /AND rate IS NOT NULL AND rate > 0/);
 });
+
+
+test("atomic checkout replay checks the original payment method as well as UTR", () => {
+  const sql = readFileSync("docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql", "utf8");
+  const replay = sql.slice(sql.indexOf("IF v_intent.status = 'completed'"), sql.indexOf("IF v_intent.status <> 'created'"));
+  assert.match(replay, /Payment Ref:/);
+  assert.match(replay, /UTR:/);
+  assert.match(replay, /v_order\.customer_note NOT LIKE \(CASE p_payment_method/);
+  assert.match(replay, /WHEN 'bank_transfer' THEN 'Bank transfer \(IMPS\/NEFT\)'/);
+  assert.match(replay, /WHEN 'usdt_trc20' THEN 'USDT \(TRC20\)'/);
+});
