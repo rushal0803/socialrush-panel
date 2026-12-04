@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
   if (submitError) {
     const message = String(submitError.message || "").toLowerCase();
     const stale = message.includes("wallet balance changed");
-    return NextResponse.json({ error: stale ? "Your wallet balance changed. Please refresh checkout before paying." : "Unable to submit payment safely. No new wallet deduction was made." }, { status: stale ? 409 : 503 });
+    return NextResponse.json({ error: stale ? "Your wallet balance changed. Please refresh checkout before paying." : "Unable to confirm payment submission. Please check your orders before retrying; do not send another payment." }, { status: stale ? 409 : 503 });
   }
   const saved = submission as { id?: string; public_order_id?: string; status?: string; payment_status?: string; wallet_applied?: number; remaining?: number; duplicate?: boolean } | null;
   if (!saved?.id) return NextResponse.json({ error: "Unable to confirm order submission." }, { status: 503 });
