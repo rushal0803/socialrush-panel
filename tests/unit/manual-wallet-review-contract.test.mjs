@@ -68,3 +68,27 @@ test("one-click wallet approval records admin identity and preserves atomic RPC"
   assert.match(review, /transaction\.provider_payment_id/);
   assert.match(review, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
 });
+
+
+test("manual payment blocks zero-rate and inactive services before wallet application", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const serviceGuard = route.indexOf('if (!service || service.status !== "active"');
+  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  assert.ok(serviceGuard >= 0 && walletApplication > serviceGuard, "service eligibility must be checked before wallet application");
+  const guard = route.slice(serviceGuard, route.indexOf("return NextResponse.json", serviceGuard));
+  assert.match(guard, /service\.is_active !== true/);
+  assert.match(guard, /Number\.isFinite\(Number\(service\.rate\)\)/);
+  assert.match(guard, /Number\(service\.rate\) <= 0/);
+});
+
+test("manual payment validates quantity bounds before wallet application", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const quantityGuard = route.indexOf("if (!Number.isSafeInteger(requestedQuantity)");
+  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  assert.ok(quantityGuard >= 0 && walletApplication > quantityGuard);
+  const guard = route.slice(quantityGuard, route.indexOf("return NextResponse.json", quantityGuard));
+  assert.match(guard, /Number\.isSafeInteger\(Number\(service\.min\)\)/);
+  assert.match(guard, /Number\.isSafeInteger\(Number\(service\.max\)\)/);
+  assert.match(guard, /requestedQuantity < Number\(service\.min\)/);
+  assert.match(guard, /requestedQuantity > Number\(service\.max\)/);
+});
