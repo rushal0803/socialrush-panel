@@ -130,3 +130,13 @@ test("manual checkout rejects fractional-paise wallet amounts", () => {
   assert.ok(validation >= 0 && walletApplication > validation);
   assert.match(route.slice(validation, route.indexOf("return NextResponse.json", validation)), /Math\.abs\(expectedWalletApplied \* 100 - Math\.round\(expectedWalletApplied \* 100\)\) > 1e-7/);
 });
+
+
+test("manual checkout fails closed on service lookup errors", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const lookup = route.indexOf('const { data: service, error: serviceError }');
+  const lookupErrorGuard = route.indexOf('if (serviceError)', lookup);
+  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  assert.ok(lookup >= 0 && lookupErrorGuard > lookup && walletApplication > lookupErrorGuard);
+  assert.match(route.slice(lookupErrorGuard, walletApplication), /status: 503/);
+});
