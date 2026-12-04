@@ -70,13 +70,22 @@ export async function POST(request: NextRequest) {
   const requestedQuantity = Number(intent.quantity);
   if (!Number.isSafeInteger(requestedQuantity) || !Number.isSafeInteger(Number(service.min)) || !Number.isSafeInteger(Number(service.max)) || Number(service.min) < 1 || Number(service.max) < Number(service.min) || requestedQuantity < Number(service.min) || requestedQuantity > Number(service.max)) return NextResponse.json({ error: "This service quantity is no longer available. Please review your order again." }, { status: 409 });
 
-  const { data: existingByRequest } = await admin.from("orders").select("id,public_order_id,status,payment_status").eq("user_id", user.id).eq("client_request_id", clientRequestId).maybeSingle();
-  if (existingByRequest) return NextResponse.json({ data: existingByRequest, duplicate: true });
+  const { data: existingByRequest, error: existingByRequestError } = await admin.from("orders").select("id,public_order_id,status,payment_status,customer_note").eq("user_id", user.id).eq("client_request_id", clientRequestId).maybeSingle();
+  if (existingByRequestError) return NextResponse.json({ error: "Unable to verify the existing checkout." }, { status: 503 });
+  if (existingByRequest) {
+    if (!isSameManualPayment(existingByRequest, paymentReference, utr, paymentMethod)) return NextResponse.json({ error: "This checkout was already submitted with different payment details." }, { status: 409 });
+    const { customer_note: _note, ...safeOrder } = existingByRequest;
+    return NextResponse.json({ data: safeOrder, duplicate: true }, { headers: { "Cache-Control": "no-store" } });
+  }
 
-  const { data: existingUtr, error: duplicateUtrError } = await admin.from("orders").select("id,user_id,public_order_id,client_request_id").ilike("customer_note", `%UTR: ${utr}.%`).limit(1).maybeSingle();
+  const { data: existingUtr, error: duplicateUtrError } = await admin.from("orders").select("id,user_id,public_order_id,client_request_id,status,payment_status,customer_note").ilike("customer_note", `%UTR: ${utr}.%`).limit(1).maybeSingle();
   if (duplicateUtrError) return NextResponse.json({ error: "Unable to verify this transaction ID right now. Please try again." }, { status: 503 });
   if (existingUtr) {
-    if (existingUtr.user_id === user.id && existingUtr.client_request_id === clientRequestId) return NextResponse.json({ data: existingUtr, duplicate: true });
+    if (existingUtr.user_id === user.id && existingUtr.client_request_id === clientRequestId) {
+      if (!isSameManualPayment(existingUtr, paymentReference, utr, paymentMethod)) return NextResponse.json({ error: "This checkout was already submitted with different payment details." }, { status: 409 });
+      const { customer_note: _note, user_id: _userId, client_request_id: _clientRequestId, ...safeOrder } = existingUtr;
+      return NextResponse.json({ data: safeOrder, duplicate: true }, { headers: { "Cache-Control": "no-store" } });
+    }
     return NextResponse.json({ error: "This UTR / Transaction ID has already been submitted for another order." }, { status: 409 });
   }
   const { data: existingWalletPayment, error: existingWalletPaymentError } = await admin.from("transactions").select("id").eq("provider_payment_id", utr).maybeSingle();
