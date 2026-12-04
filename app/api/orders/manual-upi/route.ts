@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid, requireJson, requireSameOrigin, rateLimit } from "@/lib/security/request";
 import { recordTrustedEvent } from "@/lib/analytics/server";
 import { requireActiveAccountApi } from "@/lib/security/active-account-api";
+import { isSameManualPayment } from "@/lib/payments/manual-payment-replay";
 
 const UTR_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
 const PAYMENT_REF_PATTERN = /^SR-[A-Z0-9-]{8,40}$/;
@@ -43,8 +44,11 @@ export async function POST(request: NextRequest) {
   if (intentError) return NextResponse.json({ error: "Unable to load checkout details." }, { status: 503 });
   if (!intent || intent.user_id !== user.id || intent.client_request_id !== clientRequestId) return NextResponse.json({ error: "Checkout details do not match this account." }, { status: 404 });
   if (intent.status === "completed" && intent.order_id) {
-    const { data: existingOrder } = await admin.from("orders").select("id,public_order_id,status,payment_status").eq("id", intent.order_id).eq("user_id", user.id).maybeSingle();
-    if (existingOrder) return NextResponse.json({ data: existingOrder, duplicate: true });
+    const { data: existingOrder, error: replayError } = await admin.from("orders").select("id,public_order_id,status,payment_status,customer_note").eq("id", intent.order_id).eq("user_id", user.id).maybeSingle();
+    if (replayError) return NextResponse.json({ error: "Unable to verify the existing checkout." }, { status: 503 });
+    if (!existingOrder || !isSameManualPayment(existingOrder, paymentReference, utr, paymentMethod)) return NextResponse.json({ error: "This checkout was already submitted with different payment details." }, { status: 409 });
+    const { customer_note: _note, ...safeOrder } = existingOrder;
+    return NextResponse.json({ data: safeOrder, duplicate: true }, { headers: { "Cache-Control": "no-store" } });
   }
   if (intent.status !== "created" || new Date(intent.expires_at).getTime() <= Date.now()) return NextResponse.json({ error: "This checkout session has expired. Please review the order again." }, { status: 409 });
   if (intent.currency !== "INR" || !Number.isSafeInteger(Number(intent.total_paise)) || Number(intent.total_paise) <= 0) return NextResponse.json({ error: "Checkout amount is invalid." }, { status: 409 });
