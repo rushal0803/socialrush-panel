@@ -112,3 +112,12 @@ test("package catalog never publishes zero-rate or malformed live service tiers"
   assert.match(catalog, /!Number\.isSafeInteger\(min\) \|\| min <= 0/);
   assert.match(catalog, /!Number\.isSafeInteger\(max\) \|\| max < min/);
 });
+
+
+test("manual payment rejects malformed intent totals before wallet application", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const totalGuard = route.indexOf('if (intent.currency !== "INR"');
+  const walletApplication = route.indexOf('supabase.rpc("apply_wallet_to_manual_checkout"');
+  assert.ok(totalGuard >= 0 && walletApplication > totalGuard);
+  assert.match(route.slice(totalGuard, route.indexOf("return NextResponse.json", totalGuard)), /!Number\.isSafeInteger\(Number\(intent\.total_paise\)\)/);
+});
