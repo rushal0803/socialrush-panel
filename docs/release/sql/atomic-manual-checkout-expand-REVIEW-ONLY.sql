@@ -91,8 +91,9 @@ BEGIN
 
   SELECT * INTO v_service FROM public.services
   WHERE id=v_intent.service_id AND status='active'
-    AND coalesce(is_active,true) AND coalesce(accepts_new_orders,true)
+    AND is_active IS TRUE AND accepts_new_orders IS TRUE
     AND coalesce(health_status,'stable') <> 'paused'
+    AND rate IS NOT NULL AND rate > 0
   FOR SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Service unavailable'; END IF;
   IF v_intent.quantity < v_service.min OR v_intent.quantity > v_service.max THEN
