@@ -68,3 +68,123 @@ test("one-click wallet approval records admin identity and preserves atomic RPC"
   assert.match(review, /transaction\.provider_payment_id/);
   assert.match(review, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
 });
+
+
+test("manual payment blocks zero-rate and inactive services before wallet application", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const serviceGuard = route.indexOf('if (!service || service.status !== "active"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
+  assert.ok(serviceGuard >= 0 && walletApplication > serviceGuard, "service eligibility must be checked before wallet application");
+  const guard = route.slice(serviceGuard, route.indexOf("return NextResponse.json", serviceGuard));
+  assert.match(guard, /service\.is_active !== true/);
+  assert.match(guard, /Number\.isFinite\(Number\(service\.rate\)\)/);
+  assert.match(guard, /Number\(service\.rate\) <= 0/);
+});
+
+test("manual payment validates quantity bounds before wallet application", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const quantityGuard = route.indexOf("if (!Number.isSafeInteger(requestedQuantity)");
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
+  assert.ok(quantityGuard >= 0 && walletApplication > quantityGuard);
+  const guard = route.slice(quantityGuard, route.indexOf("return NextResponse.json", quantityGuard));
+  assert.match(guard, /Number\.isSafeInteger\(Number\(service\.min\)\)/);
+  assert.match(guard, /Number\.isSafeInteger\(Number\(service\.max\)\)/);
+  assert.match(guard, /requestedQuantity < Number\(service\.min\)/);
+  assert.match(guard, /requestedQuantity > Number\(service\.max\)/);
+});
+
+
+test("checkout intent validates live catalog price before creating an order intent", () => {
+  const route = readFileSync("app/api/checkout/intent/route.ts", "utf8");
+  const livePricing = route.indexOf("totalPaise = Math.round((requestedQuantity * Number(matchedService.rate) * 100) / 1000)");
+  const invalidTotal = route.indexOf("if (!Number.isSafeInteger(totalPaise) || totalPaise <= 0)");
+  const adminClient = route.indexOf("const admin = createAdminClient", invalidTotal);
+  assert.ok(livePricing >= 0 && invalidTotal > livePricing && adminClient > invalidTotal, "live price must be checked before privileged intent creation");
+  assert.match(route.slice(invalidTotal, adminClient), /Calculated total is invalid for this quantity/);
+});
+
+
+test("package catalog never publishes zero-rate or malformed live service tiers", () => {
+  const catalog = readFileSync("lib/package-catalog.server.ts", "utf8");
+  assert.match(catalog, /\.eq\("status", "active"\)\.eq\("is_active", true\)\.eq\("accepts_new_orders", true\)/);
+  assert.match(catalog, /row\.health_status === "paused"/);
+  assert.match(catalog, /!Number\.isFinite\(rate\) \|\| rate <= 0/);
+  assert.match(catalog, /!Number\.isSafeInteger\(min\) \|\| min <= 0/);
+  assert.match(catalog, /!Number\.isSafeInteger\(max\) \|\| max < min/);
+});
+
+
+test("manual payment rejects malformed intent totals before wallet application", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const totalGuard = route.indexOf('if (intent.currency !== "INR"');
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
+  assert.ok(totalGuard >= 0 && walletApplication > totalGuard);
+  assert.match(route.slice(totalGuard, route.indexOf("return NextResponse.json", totalGuard)), /!Number\.isSafeInteger\(Number\(intent\.total_paise\)\)/);
+});
+
+
+test("manual checkout rejects fractional-paise wallet amounts", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const validation = route.indexOf("if (!Number.isFinite(expectedWalletApplied)");
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
+  assert.ok(validation >= 0 && walletApplication > validation);
+  assert.match(route.slice(validation, route.indexOf("return NextResponse.json", validation)), /Math\.abs\(expectedWalletApplied \* 100 - Math\.round\(expectedWalletApplied \* 100\)\) > 1e-7/);
+});
+
+
+test("manual checkout fails closed on service lookup errors", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const lookup = route.indexOf('const { data: service, error: serviceError }');
+  const lookupErrorGuard = route.indexOf('if (serviceError)', lookup);
+  const walletApplication = route.indexOf('admin.rpc("submit_manual_payment_order_atomic"');
+  assert.ok(lookup >= 0 && lookupErrorGuard > lookup && walletApplication > lookupErrorGuard);
+  assert.match(route.slice(lookupErrorGuard, walletApplication), /status: 503/);
+});
+
+
+test("manual checkout uses atomic wallet and order submission", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  assert.match(route, /admin\.rpc\("submit_manual_payment_order_atomic"/);
+  assert.doesNotMatch(route, /supabase\.rpc\("apply_wallet_to_manual_checkout"/);
+  assert.doesNotMatch(route, /admin\.from\("orders"\)\.insert/);
+  assert.match(route, /requireActiveAccountApi\(supabase, user\.id\)/);
+});
+
+
+test("atomic manual checkout SQL rejects zero-rate or disabled services before debit", () => {
+  const sql = readFileSync("docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql", "utf8");
+  const guard = sql.indexOf("AND is_active IS TRUE AND accepts_new_orders IS TRUE");
+  const debit = sql.indexOf("UPDATE public.profiles SET balance=balance-v_applied");
+  assert.ok(guard >= 0 && debit > guard);
+  assert.match(sql.slice(guard, debit), /AND rate IS NOT NULL AND rate > 0/);
+});
+
+
+test("atomic checkout replay checks the original payment method as well as UTR", () => {
+  const sql = readFileSync("docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql", "utf8");
+  const replay = sql.slice(sql.indexOf("IF v_intent.status = 'completed'"), sql.indexOf("IF v_intent.status <> 'created'"));
+  assert.match(replay, /Payment Ref:/);
+  assert.match(replay, /UTR:/);
+  assert.match(replay, /v_order\.customer_note NOT LIKE \(CASE p_payment_method/);
+  assert.match(replay, /WHEN 'bank_transfer' THEN 'Bank transfer \(IMPS\/NEFT\)'/);
+  assert.match(replay, /WHEN 'usdt_trc20' THEN 'USDT \(TRC20\)'/);
+});
+
+
+test("manual checkout replay paths validate matching UTR, reference and method", () => {
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  const requestPath = route.slice(route.indexOf("const { data: existingByRequest"), route.indexOf("const { data: existingUtr"));
+  const utrPath = route.slice(route.indexOf("const { data: existingUtr"), route.indexOf("const { data: existingWalletPayment"));
+  assert.match(requestPath, /existingByRequestError/);
+  assert.match(requestPath, /isSameManualPayment\(existingByRequest, paymentReference, utr, paymentMethod\)/);
+  assert.match(utrPath, /isSameManualPayment\(existingUtr, paymentReference, utr, paymentMethod\)/);
+  assert.match(utrPath, /customer_note: _note/);
+});
+
+
+test("atomic checkout migration restricts RPC execution to service_role", () => {
+  const sql = readFileSync("docs/release/sql/atomic-manual-checkout-expand-REVIEW-ONLY.sql", "utf8");
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) FROM PUBLIC, anon, authenticated;/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) TO service_role;/);
+  assert.match(sql, /IF coalesce\(auth\.jwt\(\)->>'role',''\) <> 'service_role' THEN/);
+});
