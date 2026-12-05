@@ -1,3 +1,4 @@
+import { getGuideServiceLinks } from "@/lib/seo/authority-graph";
 import TrackedLink from "@/components/analytics/TrackedLink";
 import type { ContentCluster } from "@/lib/seo/content-clusters";
 
@@ -9,10 +10,11 @@ type Props = {
 export default function ArticleRevenueBridge({ articleSlug, cluster }: Props) {
   if (!cluster) return null;
 
-  const primary = cluster.serviceLinks.slice(0, 3);
+  const orderedServices = getGuideServiceLinks(cluster.platform, `/blog/${articleSlug}`);
+  const primary = orderedServices.slice(0, 3);
   // Link additional, relevant service options from informational articles without
   // replacing the existing primary conversion paths or creating new pages.
-  const related = cluster.serviceLinks
+  const related = orderedServices
     .filter((item) => !primary.some((current) => current.href === item.href))
     .slice(0, 3);
 
