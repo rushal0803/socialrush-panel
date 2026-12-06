@@ -88,13 +88,16 @@ export default async function ServicesPage({ searchParams }: ServicesPageProps) 
     const service = getServiceById(code);
     return service ? [{ platform: service.platform, name: databaseNames[code] ?? service.name, code }] : [];
   }));
-  const resolvedLiveServices = liveOnlyCodes.map((code) => {
+  const resolvedLiveServices = liveOnlyCodes.map((code): SmmService | null => {
     const fallback = getServiceById(code);
     if (!fallback) return null;
     const live = liveFacts.get(code);
     if (!live?.available || !Number.isFinite(live.rate) || live.rate <= 0 || live.min <= 0 || live.max < live.min) return null;
     return {
       ...fallback,
+      // This entry was verified against the active live catalog above.
+      // The public card may show its fetched rate; checkout still revalidates.
+      requiresLiveCatalogFacts: false,
       pricePer1000: live.rate,
       minQuantity: live.min,
       maxQuantity: live.max,
