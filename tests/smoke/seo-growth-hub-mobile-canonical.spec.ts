@@ -15,6 +15,11 @@ for (const platform of platforms) {
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href", `https://www.getsocialrush.com${route}`,
       );
+      // Validate the rendered head, not just the Next.js metadata source.
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+        "content", `https://www.getsocialrush.com${route}`,
+      );
       await expect(page.locator(`[data-platform-buyer-decisions="${platform}"]`)).toBeVisible();
       const dimensions = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
