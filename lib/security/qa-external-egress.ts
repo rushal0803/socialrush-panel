@@ -12,12 +12,19 @@ type QaEnvironment = {
 
 const QA_SUPABASE_URL = "https://imcysruvfjsexdppxcwc.supabase.co";
 
-export function isIsolatedQaEgressBlocked(env: QaEnvironment = process.env): boolean {
+function currentEnvironment(): QaEnvironment {
+  return {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  };
+}
+
+export function isIsolatedQaEgressBlocked(env: QaEnvironment = currentEnvironment()): boolean {
   return env.VERCEL_ENV === "preview" ||
     env.NEXT_PUBLIC_SUPABASE_URL === QA_SUPABASE_URL;
 }
 
-export function assertNoQaExternalEgress(service: string, env: QaEnvironment = process.env): void {
+export function assertNoQaExternalEgress(service: string, env: QaEnvironment = currentEnvironment()): void {
   if (isIsolatedQaEgressBlocked(env)) {
     throw new Error(`QA_EXTERNAL_EGRESS_BLOCKED: ${service}. No external provider request was made.`);
   }
