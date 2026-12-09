@@ -1,24 +1,17 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-const route = readFileSync("app/api/qa/isolation-attestation/route.ts", "utf8");
-
-test("QA-only runtime identity diagnostic refuses production deployments", () => {
-  assert.match(route, /VERCEL_ENV !== "preview"/);
-  assert.match(route, /VERCEL_GIT_COMMIT_REF !== QA_BRANCH/);
-  assert.match(route, /NEXT_PUBLIC_SUPABASE_URL !==/);
-  assert.match(route, /db\.hostname\.endsWith\("\.pooler\.supabase\.com"\)/);
-  assert.match(route, /createAdminClient\(\)/);
-  assert.match(route, /\.in\("id", MARKER_IDS\)/);
-  assert.match(route, /count !== MARKER_IDS\.length/);
-  assert.match(route, /head: true, count: "exact"/);
-  assert.match(route, /Cache-Control": "no-store"/);
+// Hosted QA-only attestation returned HTTP 200 on tested commit ab95e5a.
+// It must never be present in the release candidate after completion.
+test("temporary QA runtime attestation endpoint is absent from release candidate", () => {
+  assert.equal(existsSync("app/api/qa/isolation-attestation/route.ts"), false);
 });
 
-test("QA runtime diagnostic is read-only and has no payment/provider egress", () => {
-  assert.match(route, /export async function GET\(\)/);
-  assert.doesNotMatch(route, /export async function POST\(/);
-  assert.doesNotMatch(route, /\bfetch\s*\(|\.insert\s*\(|\.update\s*\(|\.delete\s*\(|\.upsert\s*\(|\.rpc\s*\(|\.invoke\s*\(/);
-  assert.doesNotMatch(route, /SELECT\s+\*/i);
+test("release still verifies QA-only preview database identity at build time", () => {
+  const preflight = readFileSync("scripts/qa-preview-isolation-preflight.mjs", "utf8");
+  assert.match(preflight, /QA_REF = "imcysruvfjsexdppxcwc"/);
+  assert.match(preflight, /PREVIEW_ONLY/);
+  assert.match(preflight, /DATABASE_PROJECT_MISMATCH/);
+  assert.match(preflight, /SUPABASE_PROJECT_MISMATCH/);
 });
