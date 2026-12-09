@@ -49,7 +49,7 @@ test('enabled-path preconditions reject cross-origin, non-JSON, anonymous and in
 });
 test('provider adapter blocks create-order calls before credentials/fetch; preserves GET reconciliation', async () => {
   let fetches = 0;
-  const provider = load('lib/payments/cashfree.ts', { 'server-only': {}, crypto, './cashfree-availability': availability }, {
+  const provider = load('lib/payments/cashfree.ts', { 'server-only': {}, crypto, './cashfree-availability': availability, '@/lib/security/qa-external-egress': { assertNoQaExternalEgress: () => {} } }, {
     process: { env: { CASHFREE_APP_ID: 'synthetic', CASHFREE_SECRET_KEY: 'synthetic', CASHFREE_ENV: 'sandbox' } },
     fetch: async () => { fetches++; return { ok: true, json: async () => ({ order_id: 'synthetic-order' }) }; },
   });
@@ -60,7 +60,7 @@ test('provider adapter blocks create-order calls before credentials/fetch; prese
 });
 test('webhook HMAC rejects tampered payloads and missing credentials without network access', () => {
   const secret = 'synthetic-only-secret', timestamp = '1234567890', body = '{"synthetic":true}';
-  const provider = load('lib/payments/cashfree.ts', { 'server-only': {}, crypto, './cashfree-availability': availability }, { process: { env: { CASHFREE_SECRET_KEY: secret } } });
+  const provider = load('lib/payments/cashfree.ts', { 'server-only': {}, crypto, './cashfree-availability': availability, '@/lib/security/qa-external-egress': { assertNoQaExternalEgress: () => {} } }, { process: { env: { CASHFREE_SECRET_KEY: secret } } });
   const signature = crypto.createHmac('sha256', secret).update(timestamp + body).digest('base64');
   assert.equal(provider.verifyCashfreeWebhook(body, timestamp, signature), true);
   assert.equal(provider.verifyCashfreeWebhook(body + ' ', timestamp, signature), false);
