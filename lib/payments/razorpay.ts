@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNoQaExternalEgress } from "@/lib/security/qa-external-egress";
 import { createHmac, timingSafeEqual } from "crypto";
 
 export function razorpayConfig() {
@@ -20,6 +21,7 @@ export function razorpayConfig() {
 }
 
 export async function razorpayRequest<T>(path: string, init: RequestInit = {}) {
+  assertNoQaExternalEgress("razorpay");
   const { keyId, keySecret } = razorpayConfig();
   const response = await fetch(`https://api.razorpay.com/v1${path}`, {
     ...init,
