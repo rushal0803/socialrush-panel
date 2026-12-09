@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNoQaExternalEgress } from "@/lib/security/qa-external-egress";
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { cashfreeNewPaymentsEnabled } from "./cashfree-availability";
 
@@ -55,6 +56,7 @@ export function cashfreeConfig() {
 }
 
 export async function cashfreeRequest<T>(path: string, init: RequestInit = {}) {
+  assertNoQaExternalEgress("cashfree");
   // Defense in depth for future callers. Historical GET reconciliation stays available.
   const method = (init.method || "GET").toUpperCase();
   if (method === "POST" && /^\/orders\/?(?:\?|$)/.test(path) && !cashfreeNewPaymentsEnabled()) {
