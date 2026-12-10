@@ -38,7 +38,24 @@ test("shared monthly credits, concurrent admission, renewal, late refunds and is
  assert.equal((await reserve(A,"current","bio")).claimed,true);
  assert.equal(await finish(A,"current","refund"),"refunded");
  assert.equal((await snapshot(A)).unifiedCredits.remaining,600);
- assert.equal((await sub(A,{eventId:"cancel",action:"cancel"},2)).unifiedCredits.remaining,600);
+
+ // Expired request replay and bounded recovery both restore only the originating cycle.
+ await reserve(A,"expired","caption");
+ await psql("update socialrush_ai.unified_credit_operations set expires_at=clock_timestamp()-interval '1 second' where user_id=:'a'::uuid and op_id='expired';",[A]);
+ assert.equal((await reserve(A,"expired","caption")).state,"refunded");
+ await reserve(A,"orphan","caption");
+ await psql("update socialrush_ai.unified_credit_operations set expires_at=clock_timestamp()-interval '1 second' where user_id=:'a'::uuid and op_id='orphan';",[A]);
+ assert.equal(await invoke("to_jsonb(socialrush_ai.recover_one_unified_generation())",[]),"refunded");
+ assert.equal((await snapshot(A)).unifiedCredits.remaining,600);
+ // Spend 590 through actual growth/report transactions, then race two distinct tools.
+ await psql("set role service_role; do $ declare i integer;begin for i in 1..28 loop perform socialrush_ai.save_unified_growth('00000000-0000-4000-8000-000000000091','stress-g'||i,'{\"fixture\":true}','{\"fixture\":true}');end loop;for i in 1..62 loop perform socialrush_ai.apply_unified_agency('unified-sql','00000000-0000-4000-8000-000000000091',jsonb_build_object('eventId','stress-r'||i,'action','generateReport','clientId','client'),i);end loop;end $;");
+ assert.equal((await snapshot(A)).unifiedCredits.remaining,10);
+ const cross=await Promise.allSettled([growth(A,"final-growth"),agency(A,"unified-sql","final-report",63)]);
+ assert.equal(cross.filter(x=>x.status==="fulfilled").length,1);
+ assert.equal(cross.filter(x=>x.status==="rejected"&&/INSUFFICIENT_AI_CREDITS/.test(x.reason.message)).length,1);
+ const remaining=(await snapshot(A)).unifiedCredits.remaining;
+ assert.ok([0,5].includes(remaining));
+ assert.equal((await sub(A,{eventId:"cancel",action:"cancel"},2)).unifiedCredits.remaining,remaining);
  assert.equal((await sub(A,{eventId:"end",action:"renew",outcome:"success"},3)).unifiedCredits.remaining,10);
  await assert.rejects(()=>growth(A,"after-cancel"),/FEATURE_NOT_ENTITLED/);
  await assert.rejects(()=>agency(A,"unified-sql","after-cancel",1),/AGENCY_ENTITLEMENT_REQUIRED/);
