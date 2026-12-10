@@ -1,0 +1,12 @@
+-- Metadata checks on installed or restored disposable database.
+\set ON_ERROR_STOP on
+do $$ begin
+ if current_database() not in ('ai_migration_rehearsal','ai_migration_restore') then raise exception 'REHEARSAL_DATABASE_REQUIRED';end if;
+end $$;
+select public.assert_true(count(*)=20,'all expected AI tables installed') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='socialrush_ai' and c.relkind in ('r','p');
+select public.assert_true(not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='socialrush_ai' and c.relkind in ('r','p') and not c.relrowsecurity),'all AI tables enable RLS');
+select public.assert_true(not has_schema_privilege('anon','socialrush_ai','USAGE'),'anonymous schema access denied');
+select public.assert_true(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='socialrush_ai' and (p.prosecdef or has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE') or not exists(select 1 from unnest(p.proconfig) v where v in ('search_path=""','search_path=')))),'private invoker RPCs and empty search paths');
+select public.assert_true(not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='socialrush_ai' and c.relkind in ('r','p') and (has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE,TRUNCATE') or has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') or (has_table_privilege('authenticated',c.oid,'SELECT') and c.relname not in ('credit_accounts','credit_ledger')))),'customer write and anonymous data access denied');
+select public.assert_true(not exists(select 1 from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace join pg_class f on f.oid=k.confrelid join pg_namespace fn on fn.oid=f.relnamespace where k.contype='f' and n.nspname='socialrush_ai' and not(fn.nspname='socialrush_ai' or (fn.nspname='auth' and f.relname='users'))),'AI foreign keys limited to AI and auth.users');
+select public.assert_true(not exists(select 1 from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace join pg_class f on f.oid=k.confrelid join pg_namespace fn on fn.oid=f.relnamespace where k.contype='f' and n.nspname<>'socialrush_ai' and fn.nspname='socialrush_ai'),'old application does not depend on AI schema via foreign keys');
