@@ -8,5 +8,5 @@ export default function RevenuePreview(){
  if(!revenueFixtureEnabled())notFound();
  // Server-selected synthetic identity. No real owner session or public API.
  const report=readRevenueFixture(process.env,{id:"synthetic-owner",role:"owner",blocked:false});
- return <RevenueStudio report={report}/>;
+ return <RevenueStudio report={report} durable={process.env.SOCIALRUSH_REVENUE_DURABLE_FIXTURE==='1'}/>;
 }
