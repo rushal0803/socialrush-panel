@@ -3,7 +3,7 @@
 do $$ begin
  if current_database() not in ('ai_migration_rehearsal','ai_migration_restore') then raise exception 'REHEARSAL_DATABASE_REQUIRED';end if;
 end $$;
-select public.assert_true(count(*)=20,'all expected AI tables installed') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='socialrush_ai' and c.relkind in ('r','p');
+select public.assert_true(count(*)=21,'all expected AI tables installed') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='socialrush_ai' and c.relkind in ('r','p');
 select public.assert_true(not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='socialrush_ai' and c.relkind in ('r','p') and not c.relrowsecurity),'all AI tables enable RLS');
 select public.assert_true(not has_schema_privilege('anon','socialrush_ai','USAGE'),'anonymous schema access denied');
 select public.assert_true(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='socialrush_ai' and (p.prosecdef or has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE') or not exists(select 1 from unnest(p.proconfig) v where v in ('search_path=""','search_path=')))),'private invoker RPCs and empty search paths');
