@@ -43,7 +43,7 @@ export default function FloatingWhatsAppButton() {
     ? "relative mb-4 ml-auto mr-4 w-fit gap-2 px-4 py-3 lg:fixed lg:bottom-6 lg:right-6 lg:m-0"
     : `fixed ${dashboardOffset} right-[calc(.75rem+env(safe-area-inset-right))] h-11 w-11 p-0 sm:right-6 sm:h-auto sm:w-auto sm:min-h-12 sm:gap-2 sm:px-4 sm:py-3`;
 
-  if (hasInlineOrderHelp || isPackagesRoute || isServicesRoute || isWalletRoute || isCheckoutRoute || isAdminRoute || isDashboardActionRoute || covered) return null;
+  if (pathname === "/creator-studio-preview" || hasInlineOrderHelp || isPackagesRoute || isServicesRoute || isWalletRoute || isCheckoutRoute || isAdminRoute || isDashboardActionRoute || covered) return null;
 
   return (
     <a
