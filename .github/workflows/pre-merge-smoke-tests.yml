@@ -244,6 +244,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-secure-identities.integration.sql
           echo "SOCIALRUSH_SECURE_FIXTURE_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Verify unified entitlement accounting in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-unified-entitlements.integration.sql
+          node --test tests/sql/ai-unified-entitlements.integration.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Test durable Creator Studio and capture screenshots
@@ -301,6 +305,11 @@ jobs:
 
       - name: Test actual secure AI HTTP routes (disposable fixture only)
         run: npx playwright test tests/smoke/secure-ai-routes.spec.ts --workers=1 --retries=0
+
+      - name: Test actual unified secure HTTP routes (disposable fixture only)
+        env:
+          SOCIALRUSH_UNIFIED_FIXTURE: '1'
+        run: npx playwright test tests/smoke/unified-ai-routes.spec.ts --workers=1 --retries=0
 
   wallet-db-integration:
     name: Isolated PostgreSQL wallet approval and replay checks
@@ -372,7 +381,7 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Rehearse all eight review SQL files, backup and rollback
+      - name: Rehearse all nine review SQL files, backup and rollback
         env:
           AI_MIGRATION_REHEARSAL: '1'
           PGPASSWORD: wallet_fixture_only
