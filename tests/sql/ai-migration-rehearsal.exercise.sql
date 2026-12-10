@@ -49,3 +49,13 @@ select socialrush_ai.save_mock_revenue_scenario('00000000-0000-4000-8000-0000000
 reset role;
 select public.assert_true(balance=9,'saved generation charged once') from socialrush_ai.credit_accounts where user_id='00000000-0000-4000-8000-000000000001';
 select public.assert_true(balance=180,'all new workspace writes isolated from wallet') from public.profiles;
+
+-- Exercise the new shared allocation after all older workspace fixtures exist.
+set role service_role;
+select public.assert_true((socialrush_ai.read_unified_subscription('00000000-0000-4000-8000-000000000001')->'unifiedCredits'->>'remaining')::integer=600,'unified agency monthly allowance');
+select socialrush_ai.reserve_unified_generation('00000000-0000-4000-8000-000000000001','unified',repeat('c',64),'caption');
+select public.assert_true(socialrush_ai.finish_unified_generation('00000000-0000-4000-8000-000000000001','unified','complete','[MOCK ONLY] unified rehearsal')='completed','unified result saved');
+select public.assert_true((socialrush_ai.unified_studio_snapshot('00000000-0000-4000-8000-000000000001')->>'balance')::integer=599,'unified debit persisted');
+reset role;
+select public.assert_true(balance=9,'legacy AI ledger untouched by unified operations') from socialrush_ai.credit_accounts where user_id='00000000-0000-4000-8000-000000000001';
+select public.assert_true(balance=180,'wallet unaffected by unified operations') from public.profiles;
