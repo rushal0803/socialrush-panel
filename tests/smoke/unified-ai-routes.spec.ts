@@ -21,7 +21,9 @@ test("actual secure HTTP routes share one monthly credit pool across tools",asyn
  const upgrade={event:{eventId:"upgrade",action:"checkout",planId:"agency",outcome:"success"},revision:0};
  expect((await result(await post("subscription-fixture",upgrade))).subscription.remaining).toBe(600);
  const generation={requestId:"caption",tool:"caption",topic:"Synthetic",language:"en"};
- await result(await post("generate",generation));
+ const generated=await result(await post("generate",generation));
+ if(process.env.SOCIALRUSH_PROVIDER_SANDBOX==="1")expect(generated.content).toContain("Synthetic draft for Synthetic");
+ await result(await post("generate",{...generation,requestId:"forged-mode",mode:"timeout"}),400);
  await result(await post("creator-studio-fixture",generation));
  const growth={action:"generate",requestId:"plan",profile:SAMPLE_PROFILE};
  await result(await post("growth-copilot-fixture",growth));
