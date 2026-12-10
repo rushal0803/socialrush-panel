@@ -66,9 +66,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     };
   }
 
+  const followerDropGuide = article.slug === "why-instagram-followers-drop";
   const metadata = createPageMetadata({
-    title: article.metaTitle || article.title || "SocialRUSH Blog",
-    description: article.metaDescription || article.description || article.intro || "Read practical SocialRUSH social media growth guidance for creators, brands and businesses.",
+    title: followerDropGuide
+      ? "Why Did My Instagram Followers Drop Suddenly?"
+      : article.metaTitle || article.title || "SocialRUSH Blog",
+    description: followerDropGuide
+      ? "Lost Instagram followers overnight? Check unfollows in Instagram Insights, learn how to spot account removals or reporting issues, and see what to do next."
+      : article.metaDescription || article.description || article.intro || "Read practical SocialRUSH social media growth guidance for creators, brands and businesses.",
     path: `/blog/${article.slug}`,
     keywords: [article.title, article.category, "social media growth India"],
   });
