@@ -34,3 +34,24 @@ test("route gate before database access; no header-based identity or cross-origi
  assert.equal((await h(new Request("http://localhost:3001/api/ai/generate",{method:"POST",headers:{origin:"https://evil.example","content-type":"application/json"},body:"{}"}),"generate")).status,403);
  assert.equal(calls,0);
 });
+
+test("canonical Next loopback URL is normalized only to the exact incoming local host",async()=>{
+ const now=Math.floor(Date.now()/1000);
+ const cookie=FIXTURE_COOKIE+"="+token({...session,iat:now,exp:now+300});
+ const calls=[];
+ const h=createSecureFixtureRouter({env:()=>env,call:async(name,args)=>{
+  calls.push(name);
+  if(name==="read_mock_fixture_identity")return {id:A,version:1,role:"customer",blocked:false,anonymous:false,agencyId:null};
+  if(name==="record_mock_attempt")return true;
+  throw Error("unexpected operation "+name);
+ }});
+ const post=(host,origin,forwardedHost="evil.example")=>new Request("http://localhost:3001/api/ai/generate",{method:"POST",headers:{host,origin,cookie,"x-forwarded-host":forwardedHost,"content-type":"application/json"},body:JSON.stringify({requestId:"r",tool:"caption",language:"en",topic:"Demo",userId:A})});
+ const valid=await h(post("127.0.0.1:3001","http://127.0.0.1:3001"),"generate");
+ assert.equal(valid.status,400);assert.equal((await valid.json()).error,"INVALID_INPUT");
+ assert.deepEqual(calls,["read_mock_fixture_identity","record_mock_attempt"]);
+ calls.length=0;
+ assert.equal((await h(post("127.0.0.1:3001","http://localhost:3001"),"generate")).status,403);
+ assert.equal((await h(post("evil.example","http://evil.example"),"generate")).status,404);
+ assert.equal((await h(post("localhost:3001","https://evil.example","localhost:3001"),"generate")).status,403);
+ assert.deepEqual(calls,[]);
+});
