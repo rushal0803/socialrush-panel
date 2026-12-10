@@ -75,3 +75,4 @@ do $test$ begin
  if has_function_privilege('anon','public.create_wallet_payment(numeric,text,text)','EXECUTE') or has_function_privilege('anon','public.checkout_custom_intent_with_wallet(uuid,text,text,integer,text)','EXECUTE') then raise exception 'ANON_EXECUTE_GRANTED';end if;
 end $test$;
 \echo PASS: exact source wallet RPC guards, anonymous and blocked rejection, ownership, NULL checks, ACL stability and wallet replay
+\ir security-legacy-rpc-guards.integration.sql
