@@ -168,6 +168,12 @@ jobs:
         run: |
           createdb -h localhost -U postgres ai_credit_fixture
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-credit-ledger.integration.sql
+      - name: Execute durable AI lifecycle and concurrent database regressions
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-generation-lifecycle.integration.sql
+          bash tests/sql/ai-generation-concurrency.sh
 
   perf-evidence:
     name: PR 630 mobile/desktop performance evidence (non-release)
