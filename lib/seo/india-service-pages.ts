@@ -653,7 +653,7 @@ export function getIndiaServiceMetadata(
       : slug === "buy-facebook-followers-india"
       ? "Buy Facebook Followers India | Plans in ₹ | SocialRUSH"
       : slug === "buy-facebook-likes-india"
-        ? "Buy Facebook Likes India | Live INR Plans | SocialRUSH"
+        ? "Buy Facebook Post Likes in India | INR Pricing | SocialRUSH"
         : slug === "buy-facebook-views-india"
           ? "Buy Facebook Views India | Live INR Plans | SocialRUSH"
           : slug === "buy-facebook-shares-india"
@@ -697,9 +697,11 @@ export function getIndiaServiceMetadata(
               ? "Buy Instagram shares in India for eligible public posts or Reels. Review live INR pricing, link requirements and delivery terms before checkout."
               : slug === "buy-youtube-comments-india"
                 ? "Buy YouTube comments in India for public videos or Shorts. Compare quantity limits, live INR pricing and delivery terms before placing your order."
-                : slug === "buy-facebook-group-members-india"
-                  ? page.metaDescription
-                  : buildCommercialSearchDescription({ serviceName: page.serviceName, destination: page.destination }),
+                : slug === "buy-facebook-likes-india"
+                  ? "Compare Facebook post likes packages in INR. Check quantity, delivery estimates and refill terms before ordering with a public post link."
+                  : slug === "buy-facebook-group-members-india"
+                    ? page.metaDescription
+                    : buildCommercialSearchDescription({ serviceName: page.serviceName, destination: page.destination }),
     keywords: [
       `Buy ${page.serviceName} India`,
       `Buy ${page.serviceName}`,
