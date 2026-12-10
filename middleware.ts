@@ -46,6 +46,7 @@ const canonicalDestination = isProductionHost
   const response = await updateSession(request);
   const pathname = request.nextUrl.pathname;
   const isPrivateOrMachineRoute =
+    pathname === "/creator-studio-preview" ||
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/api/") ||
