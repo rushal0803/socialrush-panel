@@ -5,7 +5,7 @@ import base from "./GrowthCopilot.module.css";
 import styles from "./AgencyStudio.module.css";
 type Input={action:string;clientId?:string;name?:string;platform?:string;goal?:string;memberId?:string;role?:string};
 const fmt=(v:number)=>v.toLocaleString("en-IN");
-type View=ReturnType<typeof agencyView>&{revision:number;reports:{eventId:string;clientId:string;credits:number;report:{reach:number;interactions:number;leads:number;reachChange:number|null;interactionRate:number|null}}[]};
+type View=ReturnType<typeof agencyView>&{revision:number;unifiedCredits?:{allocation:number;used:number;remaining:number;planId:string;cycle:number};reports:{eventId:string;clientId:string;credits:number;report:{reach:number;interactions:number;leads:number;reachChange:number|null;interactionRate:number|null}}[]};
 type Pending={event:Input&{eventId:string};revision:number};
 const endpoint="/api/ai/agency-fixture";
 export default function AgencyStudio({durable=false}:{durable?:boolean}){
@@ -22,10 +22,10 @@ export default function AgencyStudio({durable=false}:{durable?:boolean}){
  const [busy,setBusy]=useState(durable);
  const [ready,setReady]=useState(!durable);
  const pending=useRef<Pending|null>(null),locked=useRef(false);
- const view=saved||{...agencyView(state,actor),revision:0,reports:[]};
+ const view:View=saved||{...agencyView(state,actor),revision:0,reports:[]};
  const client=view.clients.find(c=>c.id===clientId)||view.clients[0];
  const apply=useCallback((value:View)=>{
-  if(!value||value.mock!==true||value.planId!=="agency"||value.allocation!==600||!Number.isInteger(value.remaining)||value.remaining<0||value.remaining>600||!["owner","manager","analyst"].includes(value.role)||!Array.isArray(value.clients)||!Array.isArray(value.members)||!Array.isArray(value.events)||!Array.isArray(value.reports)||value.events.length!==value.revision||value.revision>200||value.reports.length*5!==600-value.remaining)throw Error("INVALID_SNAPSHOT");
+  if(!value||value.mock!==true||value.planId!=="agency"||value.allocation!==600||!Number.isInteger(value.remaining)||value.remaining<0||value.remaining>600||!["owner","manager","analyst"].includes(value.role)||!Array.isArray(value.clients)||!Array.isArray(value.members)||!Array.isArray(value.events)||!Array.isArray(value.reports)||value.events.length!==value.revision||value.revision>200||(value.unifiedCredits?(value.unifiedCredits.planId!=="agency"||value.unifiedCredits.allocation!==600||value.unifiedCredits.remaining!==value.remaining||value.unifiedCredits.used+value.remaining!==600):value.reports.length*5!==600-value.remaining))throw Error("INVALID_SNAPSHOT");
   setSaved(value);setReady(true);
   if(pending.current&&value.events.some(e=>e.id===pending.current?.event.eventId))pending.current=null;
  },[]);
@@ -65,7 +65,7 @@ export default function AgencyStudio({durable=false}:{durable?:boolean}){
    <header className={base.top}><span>Workspace / <strong>Agency Pro</strong></span><span className={base.demo}>MOCK AGENCY</span></header>
    <section className={base.hero} id="overview">
     <div><p className={base.eyebrow}>SOCIALRUSH AI / AGENCY PRO</p><h1>One workspace.<br/><span>Every client.</span></h1><p>Manage a synthetic portfolio, review growth reports and simulate team permissions. Agency plan access is a local fixture, not a paid subscription.</p></div>
-    <div className={base.metric}><span>DEMO AGENCY CREDITS</span><strong data-testid="agency-credits">{view.remaining} / {view.allocation}</strong><progress aria-label="Agency credits remaining" max={view.allocation} value={view.remaining}/><small>Separate from real AI and wallet balances</small></div>
+    <div className={base.metric}><span>DEMO AGENCY CREDITS</span><strong data-testid="agency-credits">{view.remaining} / {view.allocation}</strong><progress aria-label="Agency credits remaining" max={view.allocation} value={view.remaining}/><small>{view.unifiedCredits?"Your shared monthly demo credits · report history is separate":"Separate from real AI and wallet balances"}</small></div>
    </section>
    <section className={styles.stats} aria-label="Portfolio metrics">
     <div className={base.panel}><small>Active clients</small><strong data-testid="agency-client-count">{view.totals.clients}</strong></div>
