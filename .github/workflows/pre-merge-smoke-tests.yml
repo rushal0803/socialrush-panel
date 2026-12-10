@@ -194,6 +194,8 @@ jobs:
       SOCIALRUSH_SUBSCRIPTION_DURABLE_FIXTURE: '1'
       SOCIALRUSH_AGENCY_FIXTURE: '1'
       SOCIALRUSH_AGENCY_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_REVENUE_FIXTURE: '1'
+      SOCIALRUSH_REVENUE_DURABLE_FIXTURE: '1'
       AI_FIXTURE_ONLY: '1'
       PGPASSWORD: wallet_fixture_only
     services:
@@ -233,6 +235,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-agencies.integration.sql
           node --test tests/sql/ai-agencies.integration.mjs
+      - name: Verify durable revenue history and scenarios in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-revenue.integration.sql
+          node --test tests/sql/ai-revenue.integration.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Test durable Creator Studio and capture screenshots
@@ -274,6 +280,17 @@ jobs:
         with:
           name: agency-durable-screenshots
           path: test-results/**/agency-durable-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Test durable revenue intelligence and capture screenshots
+        run: npx playwright test tests/smoke/revenue-durable.spec.ts --workers=1 --retries=0
+      - name: Upload durable revenue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revenue-durable-screenshots
+          path: test-results/**/revenue-durable-*.png
           if-no-files-found: warn
           retention-days: 14
 
