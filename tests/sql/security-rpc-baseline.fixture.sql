@@ -1,3 +1,4 @@
+do $fixture$ begin if current_database()<>'security_rpc_fixture' then raise exception 'DISPOSABLE_SECURITY_FIXTURE_REQUIRED';end if;end $fixture$;
 -- Synthetic regression baseline: exact normalized definitions read from production metadata.
 -- Only executed against disposable security_rpc_fixture. Never use as a hosted migration.
 CREATE OR REPLACE FUNCTION public.checkout_custom_intent_with_wallet(p_intent_id uuid, p_client_request_id text, p_service_code text, p_quantity integer, p_link text)
