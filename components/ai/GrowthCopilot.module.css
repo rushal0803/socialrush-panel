@@ -10,3 +10,6 @@
 @media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}.sidebar{border-right:0;border-bottom:1px solid var(--sr-border);padding:16px;gap:12px}.sidebar nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.sidebar nav p{grid-column:1/-1}.sidebar nav a{padding:8px;font-size:13px}.sideNote{display:none}.workspace{padding:16px 12px;gap:16px}.hero,.auditGrid{grid-template-columns:minmax(0,1fr)}.hero{gap:16px}.panel{padding:16px}.roadmap li{grid-template-columns:44px minmax(0,1fr);gap:10px}.taskCheck{grid-column:2}.next button{width:100%}.weeks button{flex:1 1 120px}}
 
 .metric button{min-height:44px;padding:8px 12px;border:1px solid #414652;border-radius:9px;font-size:13px;font-weight:650}.shell button:disabled,.shell input:disabled,.shell select:disabled{opacity:.6;cursor:not-allowed}.panel p,.panel strong,.hero p{overflow-wrap:anywhere}
+
+/* Keep two-digit day labels on one line even at 320px. */
+.day strong{white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums}.day{padding-inline:4px;min-width:0}
