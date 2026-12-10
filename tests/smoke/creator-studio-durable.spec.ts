@@ -56,6 +56,8 @@ test("durable Creator Studio browser: success, refund, reload, isolation and scr
  await expect(page.getByTestId("studio-balance")).toHaveText("9 / 10");
  await expect(page.locator("#generation-history li")).toHaveCount(2);
  await expect(page.getByText("Refunded · Mock failure")).toBeVisible();
+ await expect(page.getByTestId("studio-output")).not.toContainText("Discover Local bakery");
+ await expect(page.getByRole("button",{name:"Copy draft"})).toBeDisabled();
  await page.setViewportSize({width:390,height:900});
  await page.screenshot({path:"artifacts/creator-studio/mobile-refund.png",fullPage:true,animations:"disabled"});
  await page.reload();
