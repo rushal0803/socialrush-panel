@@ -11,7 +11,7 @@ permissions:
 jobs:
   smoke:
     name: Typecheck, CRM pipeline tests, international SEO, build, and smoke test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       # Smoke tests exercise auth-aware UI without needing a real Supabase project.
@@ -180,7 +180,7 @@ jobs:
 
   creator-studio-durable:
     name: Creator Studio durable browser and visual evidence (localhost only)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001
@@ -421,7 +421,7 @@ jobs:
   perf-evidence:
     name: PR 630 mobile/desktop performance evidence (non-release)
     if: ${{ github.event.pull_request.number == 630 }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001
