@@ -2,6 +2,9 @@
 import { spawn } from "node:child_process";
 import { createDurableAdapter } from "../../lib/ai/durable-mock-api.mjs";
 const queries={
+  read_growth_workspace:"select socialrush_ai.read_growth_workspace(:\'a\'::uuid);",
+  save_growth_plan:"select socialrush_ai.save_growth_plan(:\'a\'::uuid,:\'b\',:\'c\'::jsonb,:\'d\'::jsonb);",
+  set_growth_task:"select socialrush_ai.set_growth_task(:\'a\'::uuid,:\'b\',:\'c\'::integer,:\'d\'::boolean,:\'e\'::integer);",
   record_mock_attempt:"select to_jsonb(socialrush_ai.record_mock_attempt(:'a'::uuid));",
   reserve_mock_generation:"select socialrush_ai.reserve_mock_generation(:'a'::uuid,:'b',:'c',:'d');",
   finalize_mock_result:"select to_jsonb(socialrush_ai.finalize_mock_result(:'a'::uuid,:'b',:'c'));",
@@ -24,10 +27,9 @@ export function psql(sql,values=[]){
     });child.stdin.on("error",reject);child.stdin.end(sql+"\n");
   });
 }
-export function adapter(){
-  return createDurableAdapter(async(name,args)=>{
+export async function fixtureCall(name,args){
     if(!Object.hasOwn(queries,name))throw Error("INVALID_FIXTURE_CALL");
     const v=await psql("set role service_role;\n"+queries[name],args);
     return v?JSON.parse(v):null;
-  });
 }
+export function adapter(){return createDurableAdapter(fixtureCall);}
