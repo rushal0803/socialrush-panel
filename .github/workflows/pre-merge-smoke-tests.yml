@@ -196,6 +196,7 @@ jobs:
       SOCIALRUSH_AGENCY_DURABLE_FIXTURE: '1'
       SOCIALRUSH_REVENUE_FIXTURE: '1'
       SOCIALRUSH_REVENUE_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_SECURE_FIXTURE: '1'
       AI_FIXTURE_ONLY: '1'
       PGPASSWORD: wallet_fixture_only
     services:
@@ -239,6 +240,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-revenue.integration.sql
           node --test tests/sql/ai-revenue.integration.mjs
+      - name: Prepare verified local fixture identities and ledger integrity checks
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-secure-identities.integration.sql
+          echo "SOCIALRUSH_SECURE_FIXTURE_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Test durable Creator Studio and capture screenshots
@@ -293,6 +298,9 @@ jobs:
           path: test-results/**/revenue-durable-*.png
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Test actual secure AI HTTP routes (disposable fixture only)
+        run: npx playwright test tests/smoke/secure-ai-routes.spec.ts --workers=1 --retries=0
 
   wallet-db-integration:
     name: Isolated PostgreSQL wallet approval and replay checks
