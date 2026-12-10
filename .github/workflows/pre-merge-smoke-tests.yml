@@ -364,6 +364,30 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-history-attempts.integration.sql
           node --test tests/sql/ai-durable-adapter.integration.mjs
 
+  customer-wallet-rpc-security-review:
+    name: Isolated customer wallet RPC security regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: wallet_fixture_only
+          POSTGRES_DB: security_rpc_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d security_rpc_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify review-only wallet RPC guards using exact captured baseline
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d security_rpc_fixture -f tests/sql/security-rpc-guards.integration.sql
+
   ai-migration-rehearsal:
     name: AI migration and rollback rehearsal (PostgreSQL ${{ matrix.pg }})
     runs-on: ubuntu-latest
