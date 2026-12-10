@@ -160,6 +160,8 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: smoke-test-service-role-key
       SOCIALRUSH_CREATOR_STUDIO_FIXTURE: '1'
       SOCIALRUSH_CREATOR_STUDIO_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_GROWTH_COPILOT_FIXTURE: '1'
+      SOCIALRUSH_GROWTH_COPILOT_DURABLE_FIXTURE: '1'
       AI_FIXTURE_ONLY: '1'
       PGPASSWORD: wallet_fixture_only
     services:
@@ -187,10 +189,24 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-credit-ledger.integration.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-generation-lifecycle.integration.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-history-attempts.integration.sql
+      - name: Verify persistent Growth Copilot in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-growth-plans.integration.sql
+          node --test tests/sql/ai-growth-plans.integration.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Test durable Creator Studio and capture screenshots
         run: npx playwright test tests/smoke/creator-studio-durable.spec.ts --workers=1 --retries=0
+      - name: Test durable Growth Copilot and capture screenshots
+        run: npx playwright test tests/smoke/growth-copilot-durable.spec.ts --workers=1 --retries=0
+      - name: Upload durable Growth Copilot browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth-copilot-durable-screenshots
+          path: test-results/**/growth-durable-*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload actual Creator Studio browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
