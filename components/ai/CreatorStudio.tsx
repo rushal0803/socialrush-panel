@@ -18,6 +18,9 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
  const [topic,setTopic]=useState("");
  const [language,setLanguage]=useState("English");
  const [state,setState]=useState(initialStudio);
+ const [allocation,setAllocation]=useState(10);
+ const [unified,setUnified]=useState(false);
+ const [planId,setPlanId]=useState("free");
  const [busy,setBusy]=useState(durable);
  const [ready,setReady]=useState(!durable);
  const [notice,setNotice]=useState("");
@@ -30,6 +33,9 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
   if(!response.ok||data.mock!==true||!Number.isInteger(data.balance)||data.balance<0||!Array.isArray(data.history)||!data.history.every(isSnapshotRow))throw Error("History unavailable");
   const history:HistoryRow[]=(data.history as SnapshotRow[]).map(row=>({id:row.requestId,name:STUDIO_TOOLS.find(t=>t.id===row.tool)?.name||row.tool,cost:row.units,content:row.content||"",status:row.state}));
   if(signal?.aborted)return;
+  const credits=data.unifiedCredits;
+  if(credits!==undefined&&(!["free","creator","business","agency"].includes(credits.planId)||![10,150,300,600].includes(credits.allocation)||credits.remaining!==data.balance||!Number.isInteger(credits.used)||credits.used<0||credits.used+credits.remaining!==credits.allocation))throw Error("Invalid credit summary");
+  setAllocation(credits?.allocation??10);setUnified(Boolean(credits));setPlanId(credits?.planId??"free");
   setState(s=>({...s,balance:data.balance,history}));setReady(true);
  },[]);
  const hasReserved=(state.history as HistoryRow[]).some(row=>row.status==="reserved");
@@ -38,10 +44,11 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
  async function refreshClick(){if(locked.current)return;locked.current=true;setBusy(true);try{await refresh();setNotice("History refreshed.");}catch{clearUnavailable();setNotice("History unavailable. Please try again.");}finally{setBusy(false);locked.current=false;}}
  const [copyStatus,setCopyStatus]=useState("");
  const tool=STUDIO_TOOLS.find(t=>t.id===toolId)!;
+ const entitled=!unified||planId!=="free"||["caption","bio"].includes(toolId);
  async function generate(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setCopyStatus("");
   if(!durable){setState(s=>generateStudio(s,toolId,topic,language));return;}
-  if(locked.current||!ready||(hasReserved&&!pending.current))return;
+  if(locked.current||!ready||(!entitled&&!pending.current)||(hasReserved&&!pending.current))return;
   locked.current=true;setBusy(true);setNotice("");setState(s=>({...s,error:"",output:""}));
   const input=pending.current||{requestId:crypto.randomUUID(),tool:toolId,language:({English:"en",Hindi:"hi",Hinglish:"hinglish"} as Record<string,string>)[language],topic:topic.trim()};
   pending.current=input;
@@ -79,7 +86,7 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
    <header className={styles.top}><span>Workspace / <strong>Creator Studio</strong></span><span className={styles.demo}>● DEMO MODE</span></header>
    <section className={styles.hero}>
     <div><p className={styles.eyebrow}>SOCIALRUSH AI / CREATOR STUDIO</p><h1>Create content.<br/><span>Find your next idea.</span></h1><p>Plan, draft and organize your social content in one workspace.</p></div>
-    <div className={styles.credit}><span>DEMO CREDIT BALANCE</span><strong data-testid="studio-balance">{ready?state.balance:"—"}<small> / 10</small></strong><progress aria-label="Demo credits remaining" value={ready?state.balance:0} max={10}/><p>Fixture credits only · no charges</p>{durable?<button type="button" disabled={busy} onClick={refreshClick}>Refresh history</button>:<button type="button" onClick={()=>{setState(initialStudio());setCopyStatus("");}}>Reset demo</button>}</div>
+    <div className={styles.credit}><span>DEMO CREDIT BALANCE</span><strong data-testid="studio-balance">{ready?state.balance:"—"}<small> / {allocation}</small></strong><progress aria-label="Demo credits remaining" value={ready?state.balance:0} max={allocation}/><p>{unified?"Shared monthly fixture credits":"Fixture credits only"} · no charges</p>{durable?<button type="button" disabled={busy} onClick={refreshClick}>Refresh history</button>:<button type="button" onClick={()=>{setState(initialStudio());setCopyStatus("");}}>Reset demo</button>}</div>
    </section>
    <section aria-labelledby="studio-tools-title"><div className={styles.sectionHead}><h2 id="studio-tools-title">Your creative toolkit</h2><span>4 tools · English fixtures</span></div>
     <div className={styles.tools}>{STUDIO_TOOLS.map(t=><button type="button" key={t.id} className={styles.tool} aria-pressed={toolId===t.id} onClick={()=>{setTool(t.id);setCopyStatus("");}}><span className={styles.toolIcon} aria-hidden="true">{t.icon}</span><strong>{t.name}</strong><small>{t.description}</small><span className={styles.cost}>{t.cost} credit{t.cost===1?"":"s"}</span></button>)}</div>
@@ -93,12 +100,12 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
      <label htmlFor="studio-language">Preferred language</label>
      <select id="studio-language" value={language} onChange={e=>setLanguage(e.target.value)}>{STUDIO_LANGUAGES.map(l=><option key={l}>{l}</option>)}</select>
      <small>Language preference is shown; all demo outputs are English.</small>
-     <button className={styles.primary} type="submit" disabled={busy||!ready||(!pending.current&&(hasReserved||state.balance<tool.cost||!topic.trim()))}>{busy?"Working…":pending.current?"Retry pending request":<>Generate mock content · {tool.cost} credit{tool.cost===1?"":"s"}</>}</button>
+     <button className={styles.primary} type="submit" disabled={busy||!ready||(!pending.current&&(hasReserved||!entitled||state.balance<tool.cost||!topic.trim()))}>{busy?"Working…":pending.current?"Retry pending request":<>Generate mock content · {tool.cost} credit{tool.cost===1?"":"s"}</>}</button>
      {state.error&&<p role="alert">{state.error}</p>}
      {notice&&<p role="status" data-testid="studio-notice">{notice}</p>}
      {busy&&<p role="status" data-testid="studio-loading">Loading mock workspace…</p>}
      {durable&&ready&&hasReserved&&!pending.current&&<p role="status" data-testid="studio-recovery">A saved request is still reserved. Refresh history after recovery; new generations are paused to avoid another charge.</p>}
-     {ready&&state.balance<tool.cost&&<p role="status">Not enough demo credits for this tool.</p>}
+     {ready&&!entitled&&<p role="status">Upgrade the demo plan to access this tool.</p>}{ready&&state.balance<tool.cost&&<p role="status">Not enough demo credits for this tool.</p>}
     </form>
     <section className={styles.panel} aria-labelledby="studio-output-title">
      <p className={styles.eyebrow}>02 / OUTPUT</p><h2 id="studio-output-title">Your draft</h2><p>Review and edit your ideas before publishing anywhere.</p>
