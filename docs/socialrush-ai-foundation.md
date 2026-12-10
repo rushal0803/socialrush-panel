@@ -62,3 +62,11 @@ The 2B build failed the no-explicit-any ESLint rule in the Creator Studio histor
 - Confirm no payment/AI SDK egress, no real provider keys or billing events, no production DB connection, no public indexing, and owner-approved visual/accessibility review. Keep release HOLD until separately approved.
 
 Only isolated CI fixtures may execute the review SQL. No hosted flags, migrations, scheduler or release actions are authorized by this phase.
+
+## Phase 3A — Growth Copilot standalone fixture
+
+The preceding Creator Studio exact head 19190968507fa0c2cfbd7783e93c807824465110 passed full pre-merge CI, dedicated durable browser checks and both Vercel previews. Growth Copilot is a separate dynamic noindex route at /growth-copilot-preview, gated to explicit localhost smoke configuration and denied for any Vercel environment. No hosted activation or navigation change.
+
+The deterministic planning engine uses self-reported checklist practices, platform, niche and primary goal; the readiness percentage is checklist completion, not a live account audit or a performance prediction. It generates improvement priorities, content pillars, a goal-specific measurement metric, and thirty ordered content ideas/planning tasks. Users can complete/uncomplete tasks, filter four day ranges and see their next action. The suggested cadence is a starting point; use the roadmap as an idea bank rather than a requirement to publish daily. State is session-only; no storage, external profile calls, automation, payments, customer records, live metrics or real AI. Shared client analytics, currency, PWA and support widgets are excluded from this fixture route.
+
+Unit tests cover flags, invalid inputs, scoring, all supported platforms/goals, task ordering and completion. Localhost browser coverage checks personalization, progress, all thirty tasks, responsive widths and no API/third-party requests; screenshots are collected by CI if generated. Exact-head CI and visual inspection remain gates. Hosted authentication, reviewed durable transport, privacy/retention and profile data consent are prerequisites for any future live integration. Production HOLD; PR remains draft.
