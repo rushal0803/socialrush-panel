@@ -6,5 +6,5 @@ export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"SocialRUSH subscription — mock fixture",robots:{index:false,follow:false}};
 export default function SubscriptionPreview(){
  if(!subscriptionFixtureEnabled())notFound();
- return <SubscriptionStudio/>;
+ return <SubscriptionStudio durable={process.env.AI_FIXTURE_ONLY==='1'&&process.env.SOCIALRUSH_SUBSCRIPTION_DURABLE_FIXTURE==='1'}/>;
 }
