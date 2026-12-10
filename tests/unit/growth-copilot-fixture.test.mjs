@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {growthCopilotEnabled,buildGrowthPlan,toggleGrowthTask,SAMPLE_PROFILE,AUDIT_ITEMS,PLATFORMS,GOALS} from "../../lib/ai/growth-copilot-fixture.mjs";
+import {growthCopilotEnabled,buildGrowthPlan,toggleGrowthTask,parseGrowthWorkspace,SAMPLE_PROFILE,AUDIT_ITEMS,PLATFORMS,GOALS} from "../../lib/ai/growth-copilot-fixture.mjs";
 test("fixture gate denies production, previews, wrong backend and absent flag",()=>{
  const env={SOCIALRUSH_GROWTH_COPILOT_FIXTURE:"1",NEXT_PUBLIC_SUPABASE_URL:"http://localhost:3001"};
  assert.equal(growthCopilotEnabled(env),true);
@@ -25,4 +25,12 @@ test("reject invalid profiles and bound task progress",()=>{
  for(const input of [null,{...SAMPLE_PROFILE,niche:" "},{...SAMPLE_PROFILE,niche:"a".repeat(101)},{...SAMPLE_PROFILE,goal:"bad"},{...SAMPLE_PROFILE,platform:"bad"},{...SAMPLE_PROFILE,checks:["bad"]}])assert.throws(()=>buildGrowthPlan(input),/INVALID_PROFILE/);
  assert.deepEqual(toggleGrowthTask([2,2,999],1),[1,2]);assert.deepEqual(toggleGrowthTask([1,2],1),[2]);assert.throws(()=>toggleGrowthTask([],31),/INVALID_DAY/);
  const all=Array.from({length:30},(_,i)=>i+1).reduce((done,day)=>toggleGrowthTask(done,day),[]);assert.equal(all.length,30);
+});
+
+test("saved fixture snapshot validation rejects corrupted content and task state",()=>{
+ const plan=buildGrowthPlan(SAMPLE_PROFILE);
+ const snapshot={planId:"p1",revision:2,profile:SAMPLE_PROFILE,plan,done:[2,1]};
+ assert.deepEqual(parseGrowthWorkspace(snapshot).done,[1,2]);
+ assert.equal(parseGrowthWorkspace(null),null);
+ for(const invalid of [{...snapshot,done:[1,1]},{...snapshot,done:[31]},{...snapshot,plan:{...plan,score:99}},{...snapshot,planId:"invalid id"}])assert.throws(()=>parseGrowthWorkspace(invalid));
 });
