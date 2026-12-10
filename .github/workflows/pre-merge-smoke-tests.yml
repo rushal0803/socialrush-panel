@@ -395,6 +395,10 @@ jobs:
         env:
           PGPASSWORD: wallet_fixture_only
         run: psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d security_rpc_fixture -f tests/sql/security-rpc-guards.integration.sql
+      - name: Verify concurrent financial settlement and fenced refund recovery
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: bash tests/sql/security-financial-concurrency.sh
 
   ai-migration-rehearsal:
     name: AI migration and rollback rehearsal (PostgreSQL ${{ matrix.pg }})
