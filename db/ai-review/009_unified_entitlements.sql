@@ -123,6 +123,9 @@ begin
  where o.state='reserved' and o.expires_at<=clock_timestamp()
  order by o.expires_at,o.user_id,o.op_id limit 1 for update of s skip locked;
  if not found then return 'none';end if;
+ -- Recheck after acquiring the subscription lock; a prior transaction may
+ -- have settled the selected row since the candidate snapshot was taken.
+ if not exists(select 1 from socialrush_ai.unified_credit_operations where user_id=u and scope='generation' and op_id=k and state='reserved' and expires_at<=clock_timestamp()) then return 'none';end if;
  return socialrush_ai.finish_unified_generation(u,k,'recover',null);
 end $$;
 create function socialrush_ai.read_unified_generation(p_user uuid,p_id text) returns jsonb
