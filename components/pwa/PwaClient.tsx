@@ -14,7 +14,7 @@ export default function PwaClient() {
   const [update, setUpdate] = useState(false);
 
   useEffect(() => {
-    if ((pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview")) return;
+    if ((pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview" || pathname === "/subscription-preview")) return;
     setOffline(!navigator.onLine);
     const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);
@@ -47,9 +47,9 @@ export default function PwaClient() {
       if (idleHandle !== undefined) idleWindow.cancelIdleCallback?.(idleHandle);
       if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
     };
-  }, [(pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview")]);
+  }, [(pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview" || pathname === "/subscription-preview")]);
 
-  if ((pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview") || (!offline && !update)) return null;
+  if ((pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview" || pathname === "/subscription-preview") || (!offline && !update)) return null;
 
   return <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[100] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-orange-300/25 bg-[#151821]/95 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur" role="status"><span>{offline ? "You’re offline. Reconnect to load your latest data." : "Update available."}</span>{update && <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-black">Update</button>}</div>;
 }
