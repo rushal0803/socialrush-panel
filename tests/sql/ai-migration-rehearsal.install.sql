@@ -13,3 +13,4 @@ end $$;
 \ir ../../db/ai-review/006_mock_agencies.sql
 \ir ../../db/ai-review/007_mock_revenue.sql
 \ir ../../db/ai-review/008_secure_fixture_identities.sql
+\ir ../../db/ai-review/009_unified_entitlements.sql
