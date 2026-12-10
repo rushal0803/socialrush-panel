@@ -349,6 +349,36 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-history-attempts.integration.sql
           node --test tests/sql/ai-durable-adapter.integration.mjs
 
+  ai-migration-rehearsal:
+    name: AI migration and rollback rehearsal (PostgreSQL ${{ matrix.pg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}
+        env:
+          POSTGRES_PASSWORD: wallet_fixture_only
+          POSTGRES_DB: ai_migration_rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_migration_rehearsal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse all eight review SQL files, backup and rollback
+        env:
+          AI_MIGRATION_REHEARSAL: '1'
+          PGPASSWORD: wallet_fixture_only
+          REHEARSAL_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/sql/ai-migration-rehearsal.sh
+
   perf-evidence:
     name: PR 630 mobile/desktop performance evidence (non-release)
     if: ${{ github.event.pull_request.number == 630 }}
