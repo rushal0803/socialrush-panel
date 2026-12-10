@@ -29,3 +29,23 @@ select public.assert_true(count(*)=1 and min(balance)=5,'authenticated account i
 select public.assert_true(count(*)=1,'authenticated ledger isolation') from socialrush_ai.credit_ledger;
 commit;
 select public.assert_true(balance=180,'AI operations leave real wallet fixture untouched') from public.profiles;
+
+-- Populate each migration's relations to exercise dump/restore, including generated columns.
+insert into socialrush_ai.mock_agencies(id,plan_id) values('rehearsal','agency');
+insert into socialrush_ai.mock_agency_members values('rehearsal','00000000-0000-4000-8000-000000000001','Synthetic member','owner');
+insert into socialrush_ai.mock_fixture_identities(user_id,role,blocked,anonymous,agency_id) values('00000000-0000-4000-8000-000000000001','customer',false,false,'rehearsal');
+insert into socialrush_ai.mock_revenue_owners(user_id) values('00000000-0000-4000-8000-000000000002');
+insert into socialrush_ai.mock_revenue_months values('00000000-0000-4000-8000-000000000002','2027-01-01',850,100,40,10,150,15,15,20000,1000,3000000,7500,null);
+set role service_role;
+select public.assert_true(socialrush_ai.record_mock_attempt('00000000-0000-4000-8000-000000000001'),'attempt counter seeded');
+select socialrush_ai.reserve_mock_generation('00000000-0000-4000-8000-000000000001','saved',repeat('b',64),'caption');
+select public.assert_true(socialrush_ai.finalize_mock_result('00000000-0000-4000-8000-000000000001','saved','[MOCK ONLY] Rehearsal result')='completed','durable result saved');
+select socialrush_ai.save_growth_plan('00000000-0000-4000-8000-000000000001','plan','{"fixture":true}','{"fixture":true}');
+select socialrush_ai.set_growth_task('00000000-0000-4000-8000-000000000001','plan',1,true,0);
+select socialrush_ai.apply_mock_subscription('00000000-0000-4000-8000-000000000001','{"eventId":"upgrade","action":"checkout","planId":"agency","outcome":"success"}',0);
+select socialrush_ai.apply_mock_agency('rehearsal','00000000-0000-4000-8000-000000000001','{"eventId":"client","action":"addClient","clientId":"sample","name":"Synthetic client","platform":"Instagram","goal":"Demo"}',0);
+select socialrush_ai.apply_mock_agency('rehearsal','00000000-0000-4000-8000-000000000001','{"eventId":"report","action":"generateReport","clientId":"sample"}',1);
+select socialrush_ai.save_mock_revenue_scenario('00000000-0000-4000-8000-000000000002','target','Synthetic target',0,0,201,0);
+reset role;
+select public.assert_true(balance=9,'saved generation charged once') from socialrush_ai.credit_accounts where user_id='00000000-0000-4000-8000-000000000001';
+select public.assert_true(balance=180,'all new workspace writes isolated from wallet') from public.profiles;
