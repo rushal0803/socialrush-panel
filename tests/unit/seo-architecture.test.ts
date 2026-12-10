@@ -545,7 +545,8 @@ test("phase 5H freshness registry marks only clean canonical-style paths with a 
     else if (path === "/trust") assert.equal(searchFreshnessLastmod[path], PHASE5_SAFE_ORDERING_UPDATE);
     else if (["/tools/youtube-watch-time-calculator", "/tools/youtube-subscriber-growth-rate-calculator", "/tools/youtube-view-growth-rate-calculator", "/tools/youtube-engagement-rate-calculator", "/tools/instagram-follower-growth-rate-calculator", "/tools/instagram-reach-rate-calculator", "/tools/instagram-story-engagement-rate-calculator"].includes(path)) assert.equal(searchFreshnessLastmod[path], "2026-09-28");
     else if (["/tools/linkedin-engagement-rate-calculator", "/tools/instagram-engagement-rate-calculator"].includes(path)) assert.equal(searchFreshnessLastmod[path], "2026-09-29");
-    else if (["/instagram-growth-india","/youtube-growth-india","/facebook-growth-india","/linkedin-growth-india","/x-growth-india","/tiktok-growth-india","/services/telegram"].includes(path)) assert.equal(searchFreshnessLastmod[path], PHASE5_PLATFORM_SMM_UPDATE);
+    else if (["/instagram-growth-india", "/youtube-growth-india", "/facebook-growth-india", "/linkedin-growth-india"].includes(path)) assert.equal(searchFreshnessLastmod[path], "2026-12-06");
+    else if (["/x-growth-india", "/tiktok-growth-india", "/services/telegram"].includes(path)) assert.equal(searchFreshnessLastmod[path], PHASE5_PLATFORM_SMM_UPDATE);
     else assert.equal(searchFreshnessLastmod[path], PHASE5_SIGNIFICANT_UPDATE);
   }
 });
