@@ -1,17 +1,53 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { STUDIO_TOOLS, STUDIO_LANGUAGES, initialStudio, generateStudio } from "@/lib/ai/creator-studio-fixture.mjs";
 import styles from "./CreatorStudio.module.css";
 
-export default function CreatorStudio(){
+type HistoryRow={id:string|number;name:string;cost:number;content:string;status?:string};
+export default function CreatorStudio({durable=false}:{durable?:boolean}){
  const [toolId,setTool]=useState("caption");
  const [topic,setTopic]=useState("");
  const [language,setLanguage]=useState("English");
  const [state,setState]=useState(initialStudio);
+ const [busy,setBusy]=useState(durable);
+ const [ready,setReady]=useState(!durable);
+ const [notice,setNotice]=useState("");
+ const locked=useRef(false);
+ const pending=useRef<{requestId:string;tool:string;language:string;topic:string}|null>(null);
+ const endpoint="/api/ai/creator-studio-fixture";
+ async function refresh(){
+  const response=await fetch(endpoint,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+  const data=await response.json();
+  if(!response.ok||data.mock!==true||!Number.isInteger(data.balance)||data.balance<0||!Array.isArray(data.history))throw Error("History unavailable");
+  const history:HistoryRow[]=data.history.map((row:any)=>({id:row.requestId,name:STUDIO_TOOLS.find(t=>t.id===row.tool)?.name||row.tool,cost:row.units,content:row.content||"",status:row.state}));
+  setState(s=>({...s,balance:data.balance,history}));setReady(true);
+ }
+ useEffect(()=>{if(!durable)return;let active=true;refresh().catch(()=>{if(active){setReady(false);setNotice("Unable to load demo credits. Refresh history to try again.");}}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};},[durable]);
+ async function refreshClick(){if(locked.current)return;locked.current=true;setBusy(true);try{await refresh();setNotice("History refreshed.");}catch{setReady(false);setNotice("History unavailable. Please try again.");}finally{setBusy(false);locked.current=false;}}
  const [copyStatus,setCopyStatus]=useState("");
  const tool=STUDIO_TOOLS.find(t=>t.id===toolId)!;
- function generate(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();setCopyStatus("");setState(s=>generateStudio(s,toolId,topic,language));
+ async function generate(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();setCopyStatus("");
+  if(!durable){setState(s=>generateStudio(s,toolId,topic,language));return;}
+  if(locked.current||!ready)return;
+  locked.current=true;setBusy(true);setNotice("");setState(s=>({...s,error:""}));
+  const input=pending.current||{requestId:crypto.randomUUID(),tool:toolId,language:({English:"en",Hindi:"hi",Hinglish:"hinglish"} as Record<string,string>)[language],topic:topic.trim()};
+  pending.current=input;
+  try{
+   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input),cache:"no-store",signal:AbortSignal.timeout(15000)});
+   const result=await response.json();
+   if(response.ok&&result.mock===true&&typeof result.content==="string"){
+    setState(s=>({...s,output:result.content}));setNotice("Draft saved.");pending.current=null;
+   }else if(result.error==="MOCK_GENERATION_FAILED"){
+    setNotice("Mock generation failed. "+result.refundedCredits+" credit(s) refunded.");pending.current=null;
+   }else if(result.error==="IN_PROGRESS"||response.status>=500){
+    setNotice("Result not confirmed. Retry the same request to avoid a duplicate charge.");
+   }else{
+    setNotice(result.error==="INSUFFICIENT_AI_CREDITS"?"Not enough demo credits.":"Request rejected. Please try again.");pending.current=null;
+   }
+  }catch{setNotice("Connection interrupted. Retry the same request to avoid a duplicate charge.");}
+  try{await refresh();}catch{setReady(false);setNotice("Balance could not be confirmed. Refresh history before retrying.");}
+  finally{setBusy(false);locked.current=false;}
  }
  async function copy(){
   try{await navigator.clipboard.writeText(state.output);setCopyStatus("Copied to clipboard.");}
@@ -31,7 +67,7 @@ export default function CreatorStudio(){
    <header className={styles.top}><span>Workspace / <strong>Creator Studio</strong></span><span className={styles.demo}>● DEMO MODE</span></header>
    <section className={styles.hero}>
     <div><p className={styles.eyebrow}>SOCIALRUSH AI / CREATOR STUDIO</p><h1>Create content.<br/><span>Find your next idea.</span></h1><p>Plan, draft and organize your social content in one workspace.</p></div>
-    <div className={styles.credit}><span>DEMO CREDIT BALANCE</span><strong data-testid="studio-balance">{state.balance}<small> / 10</small></strong><progress aria-label="Demo credits remaining" value={state.balance} max={10}/><p>Fixture credits only · no charges</p><button type="button" onClick={()=>{setState(initialStudio());setCopyStatus("");}}>Reset demo</button></div>
+    <div className={styles.credit}><span>DEMO CREDIT BALANCE</span><strong data-testid="studio-balance">{ready?state.balance:"—"}<small> / 10</small></strong><progress aria-label="Demo credits remaining" value={ready?state.balance:0} max={10}/><p>Fixture credits only · no charges</p>{durable?<button type="button" disabled={busy} onClick={refreshClick}>Refresh history</button>:<button type="button" onClick={()=>{setState(initialStudio());setCopyStatus("");}}>Reset demo</button>}</div>
    </section>
    <section aria-labelledby="studio-tools-title"><div className={styles.sectionHead}><h2 id="studio-tools-title">Your creative toolkit</h2><span>4 tools · English fixtures</span></div>
     <div className={styles.tools}>{STUDIO_TOOLS.map(t=><button type="button" key={t.id} className={styles.tool} aria-pressed={toolId===t.id} onClick={()=>{setTool(t.id);setCopyStatus("");}}><span className={styles.toolIcon} aria-hidden="true">{t.icon}</span><strong>{t.name}</strong><small>{t.description}</small><span className={styles.cost}>{t.cost} credit{t.cost===1?"":"s"}</span></button>)}</div>
@@ -45,8 +81,10 @@ export default function CreatorStudio(){
      <label htmlFor="studio-language">Preferred language</label>
      <select id="studio-language" value={language} onChange={e=>setLanguage(e.target.value)}>{STUDIO_LANGUAGES.map(l=><option key={l}>{l}</option>)}</select>
      <small>Language preference is shown; all demo outputs are English.</small>
-     <button className={styles.primary} type="submit" disabled={state.balance<tool.cost||!topic.trim()}>Generate mock content · {tool.cost} credit{tool.cost===1?"":"s"}</button>
+     <button className={styles.primary} type="submit" disabled={busy||!ready||(!pending.current&&(state.balance<tool.cost||!topic.trim()))}>{busy?"Working…":pending.current?"Retry pending request":<>Generate mock content · {tool.cost} credit{tool.cost===1?"":"s"}</>}</button>
      {state.error&&<p role="alert">{state.error}</p>}
+     {notice&&<p role="status" data-testid="studio-notice">{notice}</p>}
+     {busy&&<p role="status" data-testid="studio-loading">Loading mock workspace…</p>}
      {state.balance<tool.cost&&<p role="status">Not enough demo credits for this tool.</p>}
     </form>
     <section className={styles.panel} aria-labelledby="studio-output-title">
@@ -55,10 +93,10 @@ export default function CreatorStudio(){
      <button type="button" className={styles.secondary} disabled={!state.output} onClick={copy}>Copy draft</button><small role="status">{copyStatus}</small>
     </section>
    </section>
-   <section id="generation-history" className={styles.panel} aria-labelledby="studio-history-title"><div className={styles.sectionHead}><h2 id="studio-history-title">Generation history</h2><span>Current session only</span></div>
-    {state.history.length===0?<p>No generations yet. Your mock drafts will appear here.</p>:<ul className={styles.history}>{state.history.map(item=><li key={item.id}><div><strong>{item.name}</strong><small>Completed · Mock draft</small></div><span>−{item.cost} credit{item.cost===1?"":"s"}</span><button type="button" onClick={()=>{setState(s=>({...s,output:item.content}));setCopyStatus("");}}>View draft</button></li>)}</ul>}
+   <section id="generation-history" className={styles.panel} aria-labelledby="studio-history-title"><div className={styles.sectionHead}><h2 id="studio-history-title">Generation history</h2><span>{durable?"Saved fixture history":"Current session only"}</span></div>
+    {state.history.length===0?<p>No generations yet. Your mock drafts will appear here.</p>:<ul className={styles.history}>{(state.history as HistoryRow[]).map(item=><li key={item.id}><div><strong>{item.name}</strong><small>{item.status==="refunded"?"Refunded · Mock failure":item.status==="reserved"?"Reserved · Awaiting result":"Completed · Mock draft"}</small></div><span>{item.status==="refunded"?"+":"−"}{item.cost} credit{item.cost===1?"":"s"}</span><button type="button" disabled={!item.content} onClick={()=>{setState(s=>({...s,output:item.content}));setCopyStatus("");}}>View draft</button></li>)}</ul>}
    </section>
-   <footer>SocialRUSH Creator Studio · Preview fixture · No real AI, payments or saved customer records.</footer>
+   <footer>SocialRUSH Creator Studio · Preview fixture · No real AI, payments or customer records.</footer>
   </div>
  </main>;
 }
