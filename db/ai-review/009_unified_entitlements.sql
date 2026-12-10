@@ -117,7 +117,11 @@ create function socialrush_ai.recover_one_unified_generation() returns text
 language plpgsql security invoker set search_path='' as $$
 declare u uuid; k text;
 begin
- select user_id,op_id into u,k from socialrush_ai.unified_credit_operations where state='reserved' and expires_at<=clock_timestamp() order by expires_at,user_id,op_id limit 1;
+ -- Lock subscription first, consistent with admission and settlement. Competing workers skip locked customers.
+ select o.user_id,o.op_id into u,k
+ from socialrush_ai.unified_credit_operations o join socialrush_ai.mock_subscriptions s on s.user_id=o.user_id
+ where o.state='reserved' and o.expires_at<=clock_timestamp()
+ order by o.expires_at,o.user_id,o.op_id limit 1 for update of s skip locked;
  if not found then return 'none';end if;
  return socialrush_ai.finish_unified_generation(u,k,'recover',null);
 end $$;
