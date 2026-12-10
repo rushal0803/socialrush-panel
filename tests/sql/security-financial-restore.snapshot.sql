@@ -12,8 +12,12 @@ SELECT 'fn',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),md5(pg
 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private','auth','billing_review') AND p.prokind='f'
 ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid);
 -- Test privileges individually: comma-separated has_table_privilege checks ANY, not ALL.
-SELECT 'table',n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity,pg_get_userbyid(c.relowner),c.relacl
+SELECT 'table',n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity,pg_get_userbyid(c.relowner)
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private','auth','billing_review') AND c.relkind='r' ORDER BY n.nspname,c.relname;
+-- Canonical ACL expansion treats NULL as the object default; preserves grantor, grantee, privilege and grant option.
+SELECT 'table-acl',n.nspname,c.relname,pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
+WHERE n.nspname IN ('public','private','auth','billing_review') AND c.relkind='r' ORDER BY n.nspname,c.relname,4,5,6,7;
 SELECT 'table-access',n.nspname,c.relname,r.role_name,v.privilege,has_table_privilege(r.role_name,c.oid,v.privilege)
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 CROSS JOIN (VALUES('anon'),('authenticated'),('service_role')) r(role_name)
@@ -23,9 +27,15 @@ SELECT 'schema-access',n.nspname,r.role_name,v.privilege,has_schema_privilege(r.
 FROM pg_namespace n CROSS JOIN (VALUES('anon'),('authenticated'),('service_role')) r(role_name)
 CROSS JOIN (VALUES('USAGE'),('CREATE')) v(privilege)
 WHERE n.nspname IN ('public','private','auth','billing_review') ORDER BY n.nspname,r.role_name,v.privilege;
-SELECT 'function-owner-acl',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),pg_get_userbyid(p.proowner),p.proacl
+SELECT 'function-owner-acl',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),pg_get_userbyid(p.proowner)
 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private','auth','billing_review') AND p.prokind='f'
 ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid);
+SELECT 'function-acl',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable
+FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+WHERE n.nspname IN ('public','private','auth','billing_review') AND p.prokind='f' ORDER BY n.nspname,p.proname,4,5,6,7,8;
+SELECT 'schema-acl',n.nspname,pg_get_userbyid(n.nspowner),pg_get_userbyid(a.grantor),CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END,a.privilege_type,a.is_grantable
+FROM pg_namespace n CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a
+WHERE n.nspname IN ('public','private','auth','billing_review') ORDER BY n.nspname,3,4,5,6,7;
 SELECT 'index',schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE schemaname IN ('public','private','auth','billing_review') ORDER BY schemaname,tablename,indexname;
 SELECT 'constraint',n.nspname,c.relname,k.conname,pg_get_constraintdef(k.oid) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private','auth','billing_review') ORDER BY n.nspname,c.relname,k.conname;
 SELECT 'trigger',n.nspname,c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private','auth','billing_review') AND NOT t.tgisinternal ORDER BY n.nspname,c.relname,t.tgname;

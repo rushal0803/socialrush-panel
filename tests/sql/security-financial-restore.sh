@@ -23,4 +23,13 @@ cmp "$tmp/before" "$tmp/after" || { diff -u "$tmp/before" "$tmp/after"; exit 1; 
 psql_in "$restore_db" -f /dev/stdin < tests/sql/security-financial-restore.verify.sql
 psql_in "$restore_db" -At -f /dev/stdin < tests/sql/security-financial-restore.snapshot.sql > "$tmp/after-replay"
 cmp "$tmp/before" "$tmp/after-replay"
+# Negative control: a real grant must change the canonical snapshot, even if RLS still blocks rows.
+# Transaction rolls back the synthetic grant before the final equality check.
+{ printf 'BEGIN;\nGRANT SELECT ON billing_review.payment_claims TO anon;\n'; cat tests/sql/security-financial-restore.snapshot.sql; printf '\nROLLBACK;\n'; } | psql_in "$restore_db" -qAt -f /dev/stdin > "$tmp/changed"
+# Compare the specific ACL and per-privilege lines, not command status output.
+grep -Fqx 'table-access|billing_review|payment_claims|anon|SELECT|t' "$tmp/changed"
+grep -Fqx 'table-access|billing_review|payment_claims|anon|SELECT|f' "$tmp/before"
+psql_in "$restore_db" -At -f /dev/stdin < tests/sql/security-financial-restore.snapshot.sql > "$tmp/after-negative"
+cmp "$tmp/before" "$tmp/after-negative"
+echo 'PASS: normalized ACL defaults retain sensitivity to actual privilege drift'
 echo 'PASS: synthetic financial dump/restore, row fingerprints, financial ACLs, indexes, triggers and post-restore replay'
