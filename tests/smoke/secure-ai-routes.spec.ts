@@ -31,8 +31,9 @@ test("actual Next HTTP routes: verified identity, durable replay, tenant and own
  expect((await get("generate",token(id(999)))).status()).toBe(401);
  const input={requestId:"secure-replay",tool:"caption",language:"en",topic:"Synthetic bakery"};
  expect((await post("generate",a,input,"https://evil.example")).status()).toBe(403);
- expect((await post("generate",a,{...input,userId:B})).status()).toBe(400);
- const first=await post("generate",a,input);expect(first.status()).toBe(200);const result=await first.json();expect(result.mock).toBe(true);expect(result.chargedCredits).toBe(1);
+ const forged=await post("generate",a,{...input,userId:B});
+ expect(forged.status(),await forged.text()).toBe(400);
+ const first=await post("generate",a,input);expect(first.status(),await first.text()).toBe(200);const result=await first.json();expect(result.mock).toBe(true);expect(result.chargedCredits).toBe(1);
  const replay=await post("creator-studio-fixture",a,input);expect(replay.status()).toBe(200);expect(await replay.json()).toEqual(result);
  expect((await post("generate",a,{...input,topic:"Different"})).status()).toBe(409);
  expect((await (await get("generate",a)).json()).balance).toBe(9);
