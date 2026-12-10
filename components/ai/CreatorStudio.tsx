@@ -42,7 +42,7 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
   e.preventDefault();setCopyStatus("");
   if(!durable){setState(s=>generateStudio(s,toolId,topic,language));return;}
   if(locked.current||!ready||(hasReserved&&!pending.current))return;
-  locked.current=true;setBusy(true);setNotice("");setState(s=>({...s,error:""}));
+  locked.current=true;setBusy(true);setNotice("");setState(s=>({...s,error:"",output:""}));
   const input=pending.current||{requestId:crypto.randomUUID(),tool:toolId,language:({English:"en",Hindi:"hi",Hinglish:"hinglish"} as Record<string,string>)[language],topic:topic.trim()};
   pending.current=input;
   try{
