@@ -43,6 +43,13 @@ const canonicalDestination = isProductionHost
     return NextResponse.redirect(canonicalUrl, 301);
   }
 
+  // AI machine routes have their own fail-closed authorization boundary.
+  // Never refresh a hosted Supabase session before their fixture gate.
+  if (request.nextUrl.pathname.startsWith("/api/ai/")) {
+    const response=NextResponse.next();
+    response.headers.set("X-Robots-Tag","noindex, nofollow");
+    return response;
+  }
   const response = await updateSession(request);
   const pathname = request.nextUrl.pathname;
   const isPrivateOrMachineRoute =
