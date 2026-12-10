@@ -9,7 +9,7 @@ export default function PageAnalytics() {
   const checkedInitialLanding = useRef(false);
 
   useEffect(() => {
-    if ((path === "/creator-studio-preview" || path === "/growth-copilot-preview" || path === "/subscription-preview")) return;
+    if ((path === "/creator-studio-preview" || path === "/growth-copilot-preview" || path === "/subscription-preview" || path === "/agency-preview")) return;
     primeAttribution();
     track("page_viewed");
     let event: ClientAnalyticsEvent | null = null;
