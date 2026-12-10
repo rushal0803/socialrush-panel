@@ -25,7 +25,7 @@ psql_db "$db" -f "$root/ai-migration-rehearsal.setup.sql"
 schema_snapshot "$db" > "$work/baseline.schema"
 rows_snapshot "$db" legacy > "$work/baseline.rows"
 pg_container pg_dump -U postgres -Fc "$db" > "$work/baseline.dump"
-# Prove all eight DDL files can execute and an intentional failure rolls back the transaction.
+# Prove all nine DDL files can execute and an intentional failure rolls back the transaction.
 if psql_db "$db" --single-transaction -f "$root/ai-migration-rehearsal.install.sql" -c "do \$\$ begin raise exception 'REHEARSAL_INTENTIONAL_ROLLBACK';end \$\$;" > "$work/rollback.log" 2>&1; then
  echo "Expected intentional rollback"; exit 1
 fi
@@ -35,7 +35,7 @@ schema_snapshot "$db" > "$work/rollback.schema"
 rows_snapshot "$db" legacy > "$work/rollback.rows"
 diff -u "$work/baseline.schema" "$work/rollback.schema"
 diff -u "$work/baseline.rows" "$work/rollback.rows"
-echo "PASS: eight-file transactional migration rollback preserved legacy schema and rows"
+echo "PASS: nine-file transactional migration rollback preserved legacy schema and rows"
 # Commit additive DDL on the same disposable database.
 psql_db "$db" --single-transaction -f "$root/ai-migration-rehearsal.install.sql"
 psql_db "$db" -f "$root/ai-migration-rehearsal.verify.sql"
