@@ -59,6 +59,10 @@ begin
      or p_units is null or p_units not between 1 and 10000 then
     raise exception 'INVALID_CREDIT_EVENT' using errcode = '22023';
   end if;
+  -- Lifecycle functions exclusively own these event-key namespaces.
+  if left(p_event_key,8)='reserve_' or left(p_event_key,7)='refund_' then
+    raise exception 'RESERVED_CREDIT_EVENT_KEY' using errcode='22023';
+  end if;
   insert into socialrush_ai.credit_accounts(user_id) values(p_user_id)
     on conflict(user_id) do nothing;
   select balance into strict v_balance from socialrush_ai.credit_accounts
