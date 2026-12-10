@@ -162,6 +162,12 @@ jobs:
         env:
           PGPASSWORD: wallet_fixture_only
         run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d wallet_fixture -f tests/sql/manual-wallet-review.integration.sql
+      - name: Execute isolated AI credit ledger and authorization integration tests
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: |
+          createdb -h localhost -U postgres ai_credit_fixture
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-credit-ledger.integration.sql
 
   perf-evidence:
     name: PR 630 mobile/desktop performance evidence (non-release)
