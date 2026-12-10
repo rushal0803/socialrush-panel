@@ -140,6 +140,57 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+
+  creator-studio-durable:
+    name: Creator Studio durable browser and visual evidence (localhost only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: smoke-test-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: smoke-test-service-role-key
+      SOCIALRUSH_CREATOR_STUDIO_FIXTURE: '1'
+      SOCIALRUSH_CREATOR_STUDIO_DURABLE_FIXTURE: '1'
+      AI_FIXTURE_ONLY: '1'
+      PGPASSWORD: wallet_fixture_only
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: wallet_fixture_only
+          POSTGRES_DB: ai_credit_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare isolated AI database fixtures
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-credit-ledger.integration.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-generation-lifecycle.integration.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-history-attempts.integration.sql
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Test durable Creator Studio and capture screenshots
+        run: npx playwright test tests/smoke/creator-studio-durable.spec.ts --workers=1 --retries=0
+      - name: Upload actual Creator Studio browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: creator-studio-browser-screenshots
+          path: artifacts/creator-studio/
+          if-no-files-found: warn
+          retention-days: 14
+
   wallet-db-integration:
     name: Isolated PostgreSQL wallet approval and replay checks
     runs-on: ubuntu-latest
