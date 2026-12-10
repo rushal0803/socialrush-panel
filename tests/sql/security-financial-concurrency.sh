@@ -32,3 +32,4 @@ echo 'PASS: independent PostgreSQL connections, global capture identity, fenced 
 "${PSQL[@]}" -f tests/sql/security-direct-capture.integration.sql
 "${PSQL[@]}" -f tests/sql/security-manual-checkout.integration.sql
 "${PSQL[@]}" -f tests/sql/security-admin-financial.integration.sql
+"${PSQL[@]}" -f tests/sql/security-reward-trigger.integration.sql
