@@ -59,6 +59,8 @@ jobs:
       - run: npm run test:order-notifications
       - run: npm run test:crm-pipeline
       - run: npm run test:international-seo
+      - name: Preview payment and email no-egress guard regressions
+        run: node --experimental-strip-types --test tests/unit/qa-external-egress-fail-closed.test.mjs
       - run: npm run test:payment-confidence
       - run: npm run test:phase12
       - run: npm run build

@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNoQaExternalEgress } from "@/lib/security/qa-external-egress";
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 
 const API_VERSION = "2025-01-01";
@@ -54,6 +55,7 @@ export function cashfreeConfig() {
 }
 
 export async function cashfreeRequest<T>(path: string, init: RequestInit = {}) {
+  assertNoQaExternalEgress("cashfree");
   const { clientId, clientSecret, baseUrl } = cashfreeConfig();
   const requestId = randomUUID();
   const response = await fetch(`${baseUrl}${path}`, {

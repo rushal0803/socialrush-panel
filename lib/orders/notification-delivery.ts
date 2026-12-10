@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNoQaExternalEgress } from "@/lib/security/qa-external-egress";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimOrderNoticeBatch } from "./notification-outbox";
@@ -10,6 +11,7 @@ const FROM = "SocialRUSH <support@getsocialrush.com>";
 
 export async function deliverOrderNotificationBatch() {
   if (process.env.ORDER_NOTIFICATIONS_ENABLED !== "true") return { enabled: false, processed: 0 };
+  assertNoQaExternalEgress("order_notification_email");
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
   const resend = new Resend(apiKey);

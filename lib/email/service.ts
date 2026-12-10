@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNoQaExternalEgress } from "@/lib/security/qa-external-egress";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { abandonedCheckoutReminder, abandonedOrderReminder, firstOrderFinal7d, firstOrderHelp14d, firstOrderNudge2h, firstOrderReminder, firstOrderReminder3d, firstOrderTrust24h, inactive7d, inactivePlatform, inactivePremium, neverOrderedReactivation, orderCompleted, orderCreated, type EmailTemplate, type FirstOrderOffer } from "@/lib/email/templates";
 import { canSendPromotional, hasActiveRefill, hasUnresolvedSupport, inactiveEmailKind, lifecycleEligibility, promotionalEvent, recipientMatchesProfile } from "@/lib/email/lifecycle";
@@ -34,6 +35,7 @@ async function patchEvent(db:AdminClient,id:string,patch:EventPatch){
 }
 
 async function deliver(recipient:string,message:EmailTemplate,key?:string){
+ assertNoQaExternalEgress("customer_email");
  const api=process.env.RESEND_API_KEY,from=process.env.EMAIL_FROM,reply=process.env.REPLY_TO_EMAIL;
  if(!api||!from||!reply)throw new Error("Email delivery is not configured");
  const controller=new AbortController();
@@ -54,6 +56,7 @@ async function deliver(recipient:string,message:EmailTemplate,key?:string){
 const terminal=async(db:AdminClient,id:string,reason:string)=>patchEvent(db,id,{status:"sent",sent_at:new Date().toISOString(),processing_started_at:null,error_message:reason,updated_at:new Date().toISOString()});
 
 export async function processCustomerEmailEvents(limit=5):Promise<CustomerEmailProcessResult>{
+ assertNoQaExternalEgress("customer_email_worker");
  const db=createAdminClient();
  const [{error:enqueueError},{error:abandonedCheckoutEnqueueError},{error:abandonedEnqueueError}]=await Promise.all([
   db.rpc("enqueue_customer_lifecycle_email_events"),

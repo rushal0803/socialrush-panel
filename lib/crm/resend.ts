@@ -1,4 +1,5 @@
 import "server-only";
+import { assertNoQaExternalEgress } from "@/lib/security/qa-external-egress";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ingestInboundReply } from "./reply-ingestion";
@@ -12,6 +13,7 @@ const outreachReplyTo = (settings: Pick<CRMOutreachSettings,"reply_to"|"from_ema
 const cleanEmail = (value: string) => value.trim().toLowerCase();
 const textFromHtml = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 const client = () => {
+  assertNoQaExternalEgress("resend");
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error("Resend is not configured.");
   return new Resend(key);
@@ -275,6 +277,7 @@ async function deliveryFailed(data: Record<string, unknown>) {
 }
 
 export async function sendApprovedResendDraft(messageId: string) {
+  assertNoQaExternalEgress("crm_outreach");
   const db = createAdminClient();
   const { data:message, error } = await db.from("crm_outreach_messages").select("*").eq("id", messageId).eq("direction", "outbound").eq("status", "draft").maybeSingle();
   if (error || !message) throw new Error("Approved outreach draft not found.");
@@ -333,6 +336,7 @@ async function skipAutopilotMessage(db: ReturnType<typeof createAdminClient>, me
 }
 
 export async function processCrmOutreachAutopilot() {
+  assertNoQaExternalEgress("crm_outreach_autopilot");
   const db=createAdminClient();
   const { data:settings, error:settingsError }=await db.from("crm_outreach_settings").select("*").eq("id",1).single();
   if(settingsError||!settings)throw new Error("CRM outreach settings are unavailable.");
