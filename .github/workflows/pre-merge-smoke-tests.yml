@@ -20,6 +20,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001
       NEXT_PUBLIC_SUPABASE_ANON_KEY: smoke-test-anon-key
       SUPABASE_SERVICE_ROLE_KEY: smoke-test-service-role-key
+      SOCIALRUSH_CREATOR_STUDIO_FIXTURE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
