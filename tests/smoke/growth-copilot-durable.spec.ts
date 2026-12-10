@@ -37,15 +37,15 @@ test("durable Growth Copilot saves plan and tasks after reload; isolates identit
  await expect(page.getByLabel("Business or content niche")).toHaveValue("Bicycle repair");
  await expect(page.getByTestId("growth-roadmap")).toContainText("Bicycle repair");
  await page.screenshot({path:testInfo.outputPath("growth-durable-desktop.png"),fullPage:true,animations:"disabled"});
- for(const width of [768,390,320]){await page.setViewportSize({width,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);if(width===390)await page.screenshot({path:testInfo.outputPath("growth-durable-mobile.png"),fullPage:true,animations:"disabled"});}
+ for(const width of [768,390,320]){await page.setViewportSize({width,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await expect.poll(()=>page.getByTestId("growth-day").first().locator("strong").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1;})).toBe(true);if(width===390)await page.screenshot({path:testInfo.outputPath("growth-durable-mobile.png"),fullPage:true,animations:"disabled"});}
  drop=true;await page.getByLabel("Business or content niche").fill("Bookshop");await page.getByRole("button",{name:"Build my mock growth plan"}).click();
- await expect(page.getByRole("alert")).toContainText("Connection interrupted");
+ await expect(page.getByTestId("growth-error")).toContainText("Connection interrupted");
  await expect(page.getByLabel("Business or content niche")).toHaveValue("Bookshop");
  await expect(page.getByTestId("growth-progress")).toHaveText("0 / 30");
  await expect(page.getByTestId("growth-roadmap")).toContainText("Bookshop");
  await expect(page.getByRole("button",{name:"Build my mock growth plan"})).toBeEnabled();
  { const count=await psql("select count(*) from socialrush_ai.growth_plans where user_id=:\'a\'::uuid;",[A]);expect(count).toBe("2"); }
  actor=B;await page.reload();await expect(page.getByRole("button",{name:"Build my mock growth plan"})).toBeEnabled();await expect(page.getByTestId("growth-progress")).toHaveText("0 / 30");await expect(page.getByLabel("Business or content niche")).toHaveValue("Local bakery");
- blocked=true;await page.reload();await expect(page.getByRole("alert")).toContainText("Saved workspace unavailable");await expect(page.getByRole("button",{name:"Build my mock growth plan"})).toBeDisabled();
+ blocked=true;await page.reload();await expect(page.getByTestId("growth-error")).toContainText("Saved workspace unavailable");await expect(page.getByRole("button",{name:"Build my mock growth plan"})).toBeDisabled();
  expect(unwanted).toEqual([]);
 });
