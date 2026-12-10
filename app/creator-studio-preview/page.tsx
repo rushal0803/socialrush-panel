@@ -10,5 +10,7 @@ export const metadata: Metadata = {
 };
 export default function CreatorStudioPreviewPage(){
  if(!studioEnabled())notFound();
- return <CreatorStudio />;
+ const durable = !process.env.VERCEL_ENV && process.env.AI_FIXTURE_ONLY === "1" &&
+   process.env.SOCIALRUSH_CREATOR_STUDIO_DURABLE_FIXTURE === "1" && process.env.NEXT_PUBLIC_SUPABASE_URL === "http://localhost:3001";
+ return <CreatorStudio durable={durable} />;
 }
