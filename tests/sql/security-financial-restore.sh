@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only the ephemeral PostgreSQL service in this CI job. No connection URLs or credentials accepted.
+[[ "${GITHUB_ACTIONS:-}" == true ]]
+container="${FIXTURE_POSTGRES_CONTAINER:-}"
+[[ "$container" =~ ^[0-9a-f]{64}$ ]]
+[[ "$(docker inspect --format '{{.Config.Image}}' "$container")" == postgres:17 ]]
+source_db=security_rpc_fixture
+restore_db=security_rpc_restore_fixture
+psql_in() { docker exec -i "$container" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
+[[ "$(psql_in "$source_db" -Atc 'select current_database()')" == "$source_db" ]]
+[[ "$(psql_in postgres -Atc "select count(*) from pg_database where datname='security_rpc_restore_fixture'")" == 0 ]]
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+psql_in "$source_db" -At -f /dev/stdin < tests/sql/security-financial-restore.snapshot.sql > "$tmp/before"
+docker exec "$container" pg_dump -U postgres -d "$source_db" --format=custom > "$tmp/financial.dump"
+test -s "$tmp/financial.dump"
+sha256sum "$tmp/financial.dump"
+docker exec "$container" createdb -U postgres -T template0 "$restore_db"
+docker exec -i "$container" pg_restore -U postgres -d "$restore_db" --exit-on-error --single-transaction < "$tmp/financial.dump"
+psql_in "$restore_db" -At -f /dev/stdin < tests/sql/security-financial-restore.snapshot.sql > "$tmp/after"
+cmp "$tmp/before" "$tmp/after" || { diff -u "$tmp/before" "$tmp/after"; exit 1; }
+psql_in "$restore_db" -f /dev/stdin < tests/sql/security-financial-restore.verify.sql
+psql_in "$restore_db" -At -f /dev/stdin < tests/sql/security-financial-restore.snapshot.sql > "$tmp/after-replay"
+cmp "$tmp/before" "$tmp/after-replay"
+echo 'PASS: synthetic financial dump/restore, row fingerprints, financial ACLs, indexes, triggers and post-restore replay'

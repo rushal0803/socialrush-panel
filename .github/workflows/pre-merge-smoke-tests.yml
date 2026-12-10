@@ -399,6 +399,10 @@ jobs:
         env:
           PGPASSWORD: wallet_fixture_only
         run: bash tests/sql/security-financial-concurrency.sh
+      - name: Rehearse full synthetic financial fixture dump and restore
+        env:
+          FIXTURE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/sql/security-financial-restore.sh
 
   ai-migration-rehearsal:
     name: AI migration and rollback rehearsal (PostgreSQL ${{ matrix.pg }})
