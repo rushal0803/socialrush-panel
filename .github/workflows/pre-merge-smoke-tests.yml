@@ -11,7 +11,7 @@ permissions:
 jobs:
   smoke:
     name: Typecheck, CRM pipeline tests, international SEO, build, and smoke test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       # Smoke tests exercise auth-aware UI without needing a real Supabase project.
@@ -20,6 +20,12 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001
       NEXT_PUBLIC_SUPABASE_ANON_KEY: smoke-test-anon-key
       SUPABASE_SERVICE_ROLE_KEY: smoke-test-service-role-key
+      SOCIALRUSH_CREATOR_STUDIO_FIXTURE: '1'
+      SOCIALRUSH_GROWTH_COPILOT_FIXTURE: '1'
+      SOCIALRUSH_SUBSCRIPTION_FIXTURE: '1'
+      SOCIALRUSH_AGENCY_FIXTURE: '1'
+      AI_FIXTURE_ONLY: '1'
+      SOCIALRUSH_REVENUE_FIXTURE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,6 +73,38 @@ jobs:
       - name: Install Chromium for smoke tests
         run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
+      - name: Upload Revenue Intelligence browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revenue-browser-screenshots
+          path: test-results/**/revenue-*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload Agency Pro browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agency-browser-screenshots
+          path: test-results/agency-fixture*/**/agency-*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload subscription browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: subscription-browser-screenshots
+          path: test-results/subscription-fixture*/**/subscription-*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload Growth Copilot browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth-copilot-browser-screenshots
+          path: test-results/growth-copilot-fixture*/**/growth-copilot-*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Authenticated customer search, navigation and wallet review (fixture only)
         timeout-minutes: 3
         env:
@@ -139,6 +177,146 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+
+  creator-studio-durable:
+    name: Creator Studio durable browser and visual evidence (localhost only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: smoke-test-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: smoke-test-service-role-key
+      SOCIALRUSH_CREATOR_STUDIO_FIXTURE: '1'
+      SOCIALRUSH_CREATOR_STUDIO_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_GROWTH_COPILOT_FIXTURE: '1'
+      SOCIALRUSH_GROWTH_COPILOT_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_SUBSCRIPTION_FIXTURE: '1'
+      SOCIALRUSH_SUBSCRIPTION_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_AGENCY_FIXTURE: '1'
+      SOCIALRUSH_AGENCY_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_REVENUE_FIXTURE: '1'
+      SOCIALRUSH_REVENUE_DURABLE_FIXTURE: '1'
+      SOCIALRUSH_SECURE_FIXTURE: '1'
+      AI_FIXTURE_ONLY: '1'
+      PGPASSWORD: wallet_fixture_only
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: wallet_fixture_only
+          POSTGRES_DB: ai_credit_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare isolated AI database fixtures
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-credit-ledger.integration.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-generation-lifecycle.integration.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-history-attempts.integration.sql
+      - name: Verify persistent Growth Copilot in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-growth-plans.integration.sql
+          node --test tests/sql/ai-growth-plans.integration.mjs
+      - name: Verify durable subscription lifecycle in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-subscriptions.integration.sql
+          node --test tests/sql/ai-subscriptions.integration.mjs
+      - name: Verify durable agency isolation and credits in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-agencies.integration.sql
+          node --test tests/sql/ai-agencies.integration.mjs
+      - name: Verify durable revenue history and scenarios in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-revenue.integration.sql
+          node --test tests/sql/ai-revenue.integration.mjs
+      - name: Prepare verified local fixture identities and ledger integrity checks
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-secure-identities.integration.sql
+          echo "SOCIALRUSH_SECURE_FIXTURE_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Verify unified entitlement accounting in disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-unified-entitlements.integration.sql
+          node --test tests/sql/ai-unified-entitlements.integration.mjs
+      - name: Test synthetic provider faults and scheduled recovery (disposable fixture only)
+        env:
+          SOCIALRUSH_UNIFIED_FIXTURE: '1'
+          SOCIALRUSH_RECOVERY_FIXTURE: '1'
+        run: node --test tests/sql/ai-provider-recovery.integration.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Test durable Creator Studio and capture screenshots
+        run: npx playwright test tests/smoke/creator-studio-durable.spec.ts --workers=1 --retries=0
+      - name: Test durable Growth Copilot and capture screenshots
+        run: npx playwright test tests/smoke/growth-copilot-durable.spec.ts --workers=1 --retries=0
+      - name: Test durable subscription and capture screenshots
+        run: npx playwright test tests/smoke/subscription-durable.spec.ts --workers=1 --retries=0
+      - name: Upload durable subscription browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: subscription-durable-screenshots
+          path: test-results/**/subscription-durable-*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload durable Growth Copilot browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth-copilot-durable-screenshots
+          path: test-results/**/growth-durable-*.png
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload actual Creator Studio browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: creator-studio-browser-screenshots
+          path: artifacts/creator-studio/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Test durable Agency Pro and capture screenshots
+        run: npx playwright test tests/smoke/agency-durable.spec.ts --workers=1 --retries=0
+      - name: Upload durable Agency Pro browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agency-durable-screenshots
+          path: test-results/**/agency-durable-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Test durable revenue intelligence and capture screenshots
+        run: npx playwright test tests/smoke/revenue-durable.spec.ts --workers=1 --retries=0
+      - name: Upload durable revenue screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revenue-durable-screenshots
+          path: test-results/**/revenue-durable-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Test actual secure AI HTTP routes (disposable fixture only)
+        run: npx playwright test tests/smoke/secure-ai-routes.spec.ts --workers=1 --retries=0
+
+      - name: Test actual unified secure HTTP routes (disposable fixture only)
+        env:
+          SOCIALRUSH_UNIFIED_FIXTURE: '1'
+          SOCIALRUSH_PROVIDER_SANDBOX: '1'
+        run: npx playwright test tests/smoke/unified-ai-routes.spec.ts --workers=1 --retries=0
+
   wallet-db-integration:
     name: Isolated PostgreSQL wallet approval and replay checks
     runs-on: ubuntu-latest
@@ -162,11 +340,104 @@ jobs:
         env:
           PGPASSWORD: wallet_fixture_only
         run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d wallet_fixture -f tests/sql/manual-wallet-review.integration.sql
+      - name: Execute isolated AI credit ledger and authorization integration tests
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: |
+          createdb -h localhost -U postgres ai_credit_fixture
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-credit-ledger.integration.sql
+      - name: Execute durable AI lifecycle and concurrent database regressions
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-generation-lifecycle.integration.sql
+          bash tests/sql/ai-generation-concurrency.sh
+      - name: Set up Node for durable AI fixture
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Execute persistent AI history and durable adapter integration
+        env:
+          PGPASSWORD: wallet_fixture_only
+          AI_FIXTURE_ONLY: '1'
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d ai_credit_fixture -f tests/sql/ai-history-attempts.integration.sql
+          node --test tests/sql/ai-durable-adapter.integration.mjs
+
+  customer-wallet-rpc-security-review:
+    name: Isolated customer wallet RPC security regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: wallet_fixture_only
+          POSTGRES_DB: security_rpc_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d security_rpc_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory tracked legacy financial RPC references (read-only)
+        run: |
+          set +e
+          git grep -l -I -E '(^|[^[:alnum:]_])(apply_wallet_to_manual_checkout|checkout_campaign_with_wallet|place_campaign|place_order)([^[:alnum:]_]|$)' HEAD -- . ':!db/security-review/**' ':!tests/**' ':!docs/**' ':!supabase/migrations/**' ':!.github/workflows/**'
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          echo "Tracked source inventory complete; review any listed paths before changing grants."
+      - name: Verify review-only wallet RPC guards using exact captured baseline
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d security_rpc_fixture -f tests/sql/security-rpc-guards.integration.sql
+      - name: Verify concurrent financial settlement and fenced refund recovery
+        env:
+          PGPASSWORD: wallet_fixture_only
+        run: bash tests/sql/security-financial-concurrency.sh
+      - name: Rehearse full synthetic financial fixture dump and restore
+        env:
+          FIXTURE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/sql/security-financial-restore.sh
+
+  ai-migration-rehearsal:
+    name: AI migration and rollback rehearsal (PostgreSQL ${{ matrix.pg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['16', '17']
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}
+        env:
+          POSTGRES_PASSWORD: wallet_fixture_only
+          POSTGRES_DB: ai_migration_rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_migration_rehearsal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse all nine review SQL files, backup and rollback
+        env:
+          AI_MIGRATION_REHEARSAL: '1'
+          PGPASSWORD: wallet_fixture_only
+          REHEARSAL_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash tests/sql/ai-migration-rehearsal.sh
 
   perf-evidence:
     name: PR 630 mobile/desktop performance evidence (non-release)
     if: ${{ github.event.pull_request.number == 630 }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://localhost:3001

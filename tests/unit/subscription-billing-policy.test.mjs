@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {evaluateSubscriptionCapture as evaluate} from '../../lib/ai/subscription-billing-policy.mjs';
+const invoice={id:'invoice-1',userId:'user-1',planId:'creator',periodId:'period-1',provider:'razorpay',providerOrderId:'order-1',amountPaise:99900,currency:'INR',status:'pending',providerPaymentId:null};
+const evidence={verified:true,status:'captured',provider:'razorpay',providerOrderId:'order-1',paymentId:'pay-1',amountPaise:99900,currency:'INR'};
+test('matching capture yields only immutable settlement proposal',()=>{const before=JSON.stringify(invoice);assert.deepEqual(evaluate(invoice,evidence),{decision:'settle',invoiceId:'invoice-1',userId:'user-1',planId:'creator',periodId:'period-1',provider:'razorpay',providerPaymentId:'pay-1',amountPaise:99900,currency:'INR'});assert.equal(JSON.stringify(invoice),before);});
+test('rejects unverified, wrong order, provider, currency, amount or status',()=>{for(const delta of [{verified:false},{verified:'true'},{provider:'cashfree'},{providerOrderId:'other'},{currency:'USD'},{amountPaise:1},{status:'authorized'},{paymentId:''}])assert.equal(evaluate(invoice,{...evidence,...delta}).decision,'reject');});
+test('same captured payment is idempotent, conflicting payment rejected',()=>{const paid={...invoice,status:'paid',providerPaymentId:'pay-1'};assert.deepEqual(evaluate(paid,evidence),{decision:'duplicate'});assert.equal(evaluate(paid,{...evidence,paymentId:'pay-2'}).reason,'PAYMENT_CONFLICT');});
+test('rejects invalid invoice or non-pending state',()=>{for(const delta of [{planId:'free'},{amountPaise:NaN},{amountPaise:0},{amountPaise:1.5},{currency:'USD'},{status:'canceled'},{status:'refunded'},{providerPaymentId:'other'}])assert.equal(evaluate({...invoice,...delta},evidence).decision,'reject');});
