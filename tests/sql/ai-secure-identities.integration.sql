@@ -26,3 +26,48 @@ set role service_role;
 select socialrush_ai.apply_credit_event('00000000-0000-4000-8000-000000000081','seed','grant',10);
 select socialrush_ai.apply_credit_event('00000000-0000-4000-8000-000000000082','seed','grant',10);
 reset role;
+
+-- Attack the reserved event namespaces before and during a lifecycle operation.
+insert into auth.users values('00000000-0000-4000-8000-000000000088');
+set role service_role;
+select socialrush_ai.apply_credit_event('00000000-0000-4000-8000-000000000088','seed','grant',10);
+do $$ declare k text;begin
+ foreach k in array array['reserve_collision','refund_collision'] loop
+  begin
+   perform socialrush_ai.apply_credit_event('00000000-0000-4000-8000-000000000088',k,'grant',1);
+   raise exception 'Reserved namespace accepted';
+  exception when invalid_parameter_value then
+   if sqlerrm<>'RESERVED_CREDIT_EVENT_KEY' then raise;end if;
+  end;
+ end loop;
+end $$;
+select public.ai_assert((socialrush_ai.reserve_mock_generation('00000000-0000-4000-8000-000000000088','collision',repeat('a',64),'caption')->>'claimed')::boolean,'reserve namespace exclusive');
+do $$ begin
+ begin
+  perform socialrush_ai.apply_credit_event('00000000-0000-4000-8000-000000000088','refund_collision','grant',1);
+  raise exception 'Refund namespace accepted';
+ exception when invalid_parameter_value then
+  if sqlerrm<>'RESERVED_CREDIT_EVENT_KEY' then raise;end if;
+ end;
+end $$;
+select public.ai_assert(socialrush_ai.finish_mock_generation('00000000-0000-4000-8000-000000000088','collision','refund')='refunded','refund remains possible');
+select public.ai_assert(socialrush_ai.finish_mock_generation('00000000-0000-4000-8000-000000000088','collision','refund')='refunded','refund replay');
+select public.ai_assert(balance=10,'exact original balance restored') from socialrush_ai.credit_accounts where user_id='00000000-0000-4000-8000-000000000088';
+select public.ai_assert(count(*)=3,'one seed, reserve, refund') from socialrush_ai.credit_ledger where user_id='00000000-0000-4000-8000-000000000088';
+do $$ begin
+ begin
+  update socialrush_ai.mock_fixture_identities set role='owner';
+  raise exception 'Identity mutation accepted';
+ exception when insufficient_privilege then null;
+ end;
+end $$;
+reset role;
+set role authenticated;
+do $$ begin
+ begin
+  perform socialrush_ai.read_mock_fixture_identity('00000000-0000-4000-8000-000000000081');
+  raise exception 'Identity read accepted';
+ exception when insufficient_privilege then null;
+ end;
+end $$;
+reset role;
