@@ -247,6 +247,13 @@ test("free production SEO monitoring covers every canonical India service page",
   assert.match(workflowSource, /node scripts\/seo-health-check\.mjs/);
 });
 
+test("Instagram follower-drop snippet is scoped to its canonical article", () => {
+  const source = readFileSync(new URL("../../app/blog/[slug]/page.tsx", import.meta.url), "utf8");
+  assert.match(source, /const followerDropGuide = article\.slug === "why-instagram-followers-drop"/);
+  assert.match(source, /title: followerDropGuide\s*\? "Why Did My Instagram Followers Drop Suddenly\?"/);
+  assert.match(source, /description: followerDropGuide\s*\? "Lost Instagram followers overnight\?/);
+});
+
 test("priority India pages keep Search Console query language in metadata", () => {
   const youtube = getIndiaServiceMetadata("buy-youtube-subscribers-india", "/youtube-subscribers");
   const twitter = getIndiaServiceMetadata("buy-twitter-followers-india", "/twitter-followers");
@@ -301,8 +308,11 @@ test("priority India pages keep Search Console query language in metadata", () =
   assert.match(String(instagramLikes.alternates?.canonical), /\/instagram-likes$/);
   assert.match(String(instagramViews.alternates?.canonical), /\/instagram-views$/);
   assert.match(instagramViewsSource, /const path="\/instagram-views"/);
-  for (const metadata of [facebookLikes, facebookViews, facebookShares]) {
-    assert.match(metadataTitle(metadata), /Buy Facebook (Likes|Views|Shares) India \| Live INR Plans/);
+  assert.equal(metadataTitle(facebookLikes), "Buy Facebook Post Likes in India | INR Pricing | SocialRUSH");
+  assert.equal(facebookLikes.description, "Compare Facebook post likes packages in INR. Check quantity, delivery estimates and refill terms before ordering with a public post link.");
+  assert.match(String(facebookLikes.alternates?.canonical), /\/facebook-likes$/);
+  for (const metadata of [facebookViews, facebookShares]) {
+    assert.match(metadataTitle(metadata), /Buy Facebook (Views|Shares) India \| Live INR Plans/);
     assert.match(metadata.description ?? "", /live INR pricing/i);
   }
   assert.equal(metadataTitle(facebookGroupMembers), "Buy Facebook Group Members India | Pricing | SocialRUSH");
