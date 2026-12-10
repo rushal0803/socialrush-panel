@@ -1,41 +1,12 @@
 // Fixture-only actual PostgreSQL transport. Never read a production connection string.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { spawn } from "node:child_process";
-import { createDurableAdapter,createDurableMockApi,recoverMockBatch } from "../../lib/ai/durable-mock-api.mjs";
+import { psql,adapter } from "./ai-local-transport.mjs";
+import { createDurableMockApi,recoverMockBatch } from "../../lib/ai/durable-mock-api.mjs";
 const A="00000000-0000-4000-8000-000000000021",B="00000000-0000-4000-8000-000000000022",C="00000000-0000-4000-8000-000000000023";
 const input={requestId:"r1",tool:"caption",language:"en",topic:"Bakery"};
 const requests=(body=input)=>new Request("https://fixture.example/api/ai/generate",{method:"POST",headers:{origin:"https://fixture.example","content-type":"application/json"},body:JSON.stringify(body)});
 const history=()=>new Request("https://fixture.example/api/ai/generate");
-const queries={
-  record_mock_attempt:"select to_jsonb(socialrush_ai.record_mock_attempt(:'a'::uuid));",
-  reserve_mock_generation:"select socialrush_ai.reserve_mock_generation(:'a'::uuid,:'b',:'c',:'d');",
-  finalize_mock_result:"select to_jsonb(socialrush_ai.finalize_mock_result(:'a'::uuid,:'b',:'c'));",
-  finish_mock_generation:"select to_jsonb(socialrush_ai.finish_mock_generation(:'a'::uuid,:'b',:'c'));",
-  read_mock_generation:"select socialrush_ai.read_mock_generation(:'a'::uuid,:'b');",
-  list_mock_history:"select socialrush_ai.list_mock_history(:'a'::uuid,:'b'::integer);",
-  recover_one_mock_generation:"select to_jsonb(socialrush_ai.recover_one_mock_generation());",
-};
-function psql(sql,values=[]){
-  if(process.env.AI_FIXTURE_ONLY!=="1")throw Error("FIXTURE_REQUIRED");
-  return new Promise((resolve,reject)=>{
-    const args=["-X","-qAt","-v","ON_ERROR_STOP=1","-h","localhost","-U","postgres","-d","ai_credit_fixture"];
-    values.forEach((v,i)=>args.push("-v",String.fromCharCode(97+i)+"="+String(v)));
-    const child=spawn("psql",args,{env:{PATH:process.env.PATH,PGPASSWORD:process.env.PGPASSWORD},stdio:["pipe","pipe","pipe"]});
-    let out="",err="";child.stdout.on("data",x=>out+=x);child.stderr.on("data",x=>err+=x);
-    child.on("error",reject);child.on("close",code=>{
-      if(code!==0){const m=err.match(/ERROR:\s+([A-Z_]+)/);return reject(Error(m?.[1]??"FIXTURE_SQL_ERROR"));}
-      resolve(out.trim());
-    });child.stdin.on("error",reject);child.stdin.end(sql+"\n");
-  });
-}
-function adapter(){
-  return createDurableAdapter(async(name,args)=>{
-    if(!Object.hasOwn(queries,name))throw Error("INVALID_FIXTURE_CALL");
-    const v=await psql("set role service_role;\n"+queries[name],args);
-    return v?JSON.parse(v):null;
-  });
-}
 const make=(actor,options={})=>createDurableMockApi({adapter:adapter(),enabled:()=>true,authorize:async()=>actor,...options});
 test("real database adapter: persistence, replay, authorization, refund, recovery and distributed attempts",async()=>{
   await psql("insert into auth.users values (:'a'::uuid),(:'b'::uuid),(:'c'::uuid); update socialrush_ai.mock_budget_policy set daily_paise_cap=100000,daily_attempt_cap=100000; select socialrush_ai.apply_credit_event(:'a'::uuid,'seed','grant',30); select socialrush_ai.apply_credit_event(:'b'::uuid,'seed','grant',10); select socialrush_ai.apply_credit_event(:'c'::uuid,'seed','grant',10);",[A,B,C]);
