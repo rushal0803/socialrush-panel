@@ -76,3 +76,4 @@ do $test$ begin
 end $test$;
 \echo PASS: exact source wallet RPC guards, anonymous and blocked rejection, ownership, NULL checks, ACL stability and wallet replay
 \ir security-legacy-rpc-guards.integration.sql
+\ir security-service-billing-refund.integration.sql
