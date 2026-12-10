@@ -24,6 +24,8 @@ jobs:
       SOCIALRUSH_GROWTH_COPILOT_FIXTURE: '1'
       SOCIALRUSH_SUBSCRIPTION_FIXTURE: '1'
       SOCIALRUSH_AGENCY_FIXTURE: '1'
+      AI_FIXTURE_ONLY: '1'
+      SOCIALRUSH_REVENUE_FIXTURE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,6 +73,14 @@ jobs:
       - name: Install Chromium for smoke tests
         run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
+      - name: Upload Revenue Intelligence browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: revenue-browser-screenshots
+          path: test-results/**/revenue-*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload Agency Pro browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
