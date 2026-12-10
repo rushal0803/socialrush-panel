@@ -47,3 +47,18 @@ CI adds state/flag unit regressions and Playwright browser flow across 1440, 768
 ## Phase 2B — durable Creator Studio browser fixture
 
 The preview page can opt into durable mode only with the exact localhost backend and both isolated fixture flags, with no Vercel environment. The browser calls a fixture-only URL intercepted by Playwright, invoking the real durable handler through the parameter-quoted local PostgreSQL transport. No hosted API route or credentials are added. Snapshot reads include authoritative balance and saved history in one database statement; generation, refund, persistent reload, customer switching and blocked-account cases are tested with synthetic identities. The UI disables concurrent submission, shows loading and confirmed refunds, retains the same idempotency key after ambiguous responses in the current page session, and refreshes balance/history instead of inferring credits. Pending request recovery after page reload still needs a reviewed UX. Actual browser screenshot capture (desktop 1440, mobile 390 and refund state) is configured in a dedicated CI job; images are evidence only after job/artifact verification. Hosted feature flags remain disabled. Authentication is injected in the fixture, not a hosted session validation. No real providers or production changes.
+
+## Phase 2C — release-gate review
+
+The 2B build failed the no-explicit-any ESLint rule in the Creator Studio history mapping; both GitHub build jobs stopped before screenshot capture. The mapping now validates unknown history rows and uses a typed shape. Failed snapshot requests clear stale visible results and prevent submissions. On reload, saved reserved history pauses new generation until a refreshed snapshot shows recovery; a completed result with a lost HTTP response is retrieved through history rather than charged again. No prompt or account identifier is persisted in browser storage. This is a bounded fixture UX: history is limited to twenty rows, so a future production adapter must expose an authoritative outstanding-reservation summary independent of history pagination, and explicitly handle ambiguous requests that never reached the database. No automatic recovery schedule or hosted transport is enabled.
+
+### Hosted QA security review (approval gates, not activation)
+
+- Confirm exact-head full CI, both preview deployments, and visually inspect actual browser artifacts; do not infer a pass from build success.
+- Require Vercel deployment protection, explicit QA-only server flags and exact isolated backend identity. Verify disabled/default and production-denial behavior with no customer or production secrets.
+- Use verified server session identity and fail-closed blocked-account checks; never trust user metadata or browser-supplied actor IDs. Test anonymous, expired sessions, cross-account history and role changes.
+- Choose least-privilege server transport; keep AI schema non-exposed, review RLS/grants and migration order, run advisors only against a disposable target. No automatic migration or service-role key in client code.
+- Add pre-auth/IP abuse protection, authoritative outstanding reservation count, worker timeout/recovery scheduling, transaction concurrency and retention/deletion controls. Test ambiguity at reserve and completion, not only mock provider failure.
+- Confirm no payment/AI SDK egress, no real provider keys or billing events, no production DB connection, no public indexing, and owner-approved visual/accessibility review. Keep release HOLD until separately approved.
+
+Only isolated CI fixtures may execute the review SQL. No hosted flags, migrations, scheduler or release actions are authorized by this phase.
