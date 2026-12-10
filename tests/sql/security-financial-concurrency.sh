@@ -30,3 +30,4 @@ test "$(grep -hx 'f' "$tmp"/r* | wc -l)" -eq 1
 "${PSQL[@]}" -f tests/sql/security-financial-concurrency.assert.sql
 echo 'PASS: independent PostgreSQL connections, global capture identity, fenced refund recovery'
 "${PSQL[@]}" -f tests/sql/security-direct-capture.integration.sql
+"${PSQL[@]}" -f tests/sql/security-manual-checkout.integration.sql
