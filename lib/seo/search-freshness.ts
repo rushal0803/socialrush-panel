@@ -6,6 +6,7 @@ export const PHASE5_PLATFORM_SMM_UPDATE = "2026-09-28";
 export const PHASE5_PRICING_INTENT_UPDATE = "2026-09-28";
 export const PHASE5_SAFE_ORDERING_UPDATE = "2026-09-28";
 export const PHASE6_TOOLS_UPDATE = "2026-09-28";
+const DEC_2026_INDIA_GROWTH_HUB_UPDATE = "2026-12-06"; // Verified production content release in PR #773.
 export const PHASE6L_REELS_ENGAGEMENT_UPDATE = "2026-09-29";
 
 const phase5UpdatedPaths = [
@@ -70,6 +71,10 @@ export const searchFreshnessLastmod: Readonly<Record<string, string>> =
     ["/pricing", PHASE5_PRICING_INTENT_UPDATE] as const,
     ["/trust", PHASE5_SAFE_ORDERING_UPDATE] as const,
     ...["/instagram-growth-india","/youtube-growth-india","/facebook-growth-india","/linkedin-growth-india","/x-growth-india","/tiktok-growth-india","/services/telegram"].map((path) => [path, PHASE5_PLATFORM_SMM_UPDATE] as const),
+    ["/instagram-growth-india", DEC_2026_INDIA_GROWTH_HUB_UPDATE] as const,
+    ["/youtube-growth-india", DEC_2026_INDIA_GROWTH_HUB_UPDATE] as const,
+    ["/facebook-growth-india", DEC_2026_INDIA_GROWTH_HUB_UPDATE] as const,
+    ["/linkedin-growth-india", DEC_2026_INDIA_GROWTH_HUB_UPDATE] as const,
     ["/tools/youtube-watch-time-calculator", PHASE6_TOOLS_UPDATE] as const,
     ["/tools/youtube-subscriber-growth-rate-calculator", PHASE6_TOOLS_UPDATE] as const,
     ["/tools/youtube-view-growth-rate-calculator", PHASE6_TOOLS_UPDATE] as const,
