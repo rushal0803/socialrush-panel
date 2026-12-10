@@ -383,6 +383,14 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - name: Inventory tracked legacy financial RPC references (read-only)
+        run: |
+          set +e
+          git grep -l -I -E '(^|[^[:alnum:]_])(apply_wallet_to_manual_checkout|checkout_campaign_with_wallet|place_campaign|place_order)([^[:alnum:]_]|$)' HEAD -- . ':!db/security-review/**' ':!tests/**' ':!docs/**' ':!supabase/migrations/**' ':!.github/workflows/**'
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          echo "Tracked source inventory complete; review any listed paths before changing grants."
       - name: Verify review-only wallet RPC guards using exact captured baseline
         env:
           PGPASSWORD: wallet_fixture_only

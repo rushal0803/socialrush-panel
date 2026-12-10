@@ -80,6 +80,7 @@ CREATE OR REPLACE FUNCTION public.checkout_campaign_with_wallet(p_service_id big
 AS $function$
 declare
   v_user_id uuid := auth.uid();
+  v_service public.services%rowtype;
   v_name text;
   v_platform text;
   v_rate numeric(14,4);
@@ -96,15 +97,17 @@ begin
   if not found then raise exception 'ACCOUNT_UNAVAILABLE'; end if;
   if p_request_id is null then raise exception 'Checkout request ID is required'; end if;
   if nullif(trim(p_link), '') is null then raise exception 'A valid campaign link is required'; end if;
-  if not exists (select 1 from public.services where id = p_service_id and status = 'active') then
-    raise exception 'Selected service is unavailable';
-  end if;
+  select * into v_service from public.services where id=p_service_id and status='active' and accepts_new_orders is true and health_status is distinct from 'paused' for share;
+  if not found then raise exception 'Selected service is unavailable'; end if;
+  -- No guessed aliases: legacy codes must match the authoritative row exactly.
+  if p_service_code is null or v_service.code is distinct from p_service_code then raise exception 'LEGACY_SERVICE_CODE_MISMATCH'; end if;
 
   select * into v_existing
   from public.orders
   where user_id = v_user_id and client_request_id = p_request_id;
 
   if found then
+    if v_existing.service_id is distinct from p_service_id or v_existing.link is distinct from trim(p_link) or v_existing.quantity is distinct from p_quantity or not exists(select 1 from public.transactions t where t.user_id=v_user_id and t.type='debit' and t.status='completed' and t.metadata->>'order_id'=v_existing.id::text and t.metadata->>'service_code'=p_service_code) then raise exception 'LEGACY_REQUEST_CONFLICT'; end if;
     select balance into v_balance from public.profiles where id = v_user_id;
     return jsonb_build_object(
       'id', v_existing.id,
@@ -139,7 +142,10 @@ begin
   where x.code = p_service_code;
 
   if not found then raise exception 'Unknown campaign service'; end if;
-  if p_quantity is null or p_quantity < v_min or p_quantity > v_max then
+  -- The modern intent route is the price authority. Refuse legacy pricing drift,
+  -- rather than silently changing the customer's quote or guessing a mapping.
+  if v_service.rate is distinct from v_rate or v_service.name is distinct from v_name or v_service.platform is distinct from v_platform or v_service.min is null or v_service.max is null or v_service.min<=0 or v_service.max<v_service.min then raise exception 'LEGACY_CATALOG_DRIFT'; end if;
+  if p_quantity is null or p_quantity < greatest(v_min,v_service.min) or p_quantity > least(v_max,v_service.max) then
     raise exception 'Quantity must be between % and %', v_min, v_max;
   end if;
 
@@ -266,7 +272,7 @@ begin
 
   update public.profiles set balance = balance - v_charge where id = v_user_id;
   insert into public.orders (user_id, service_id, link, quantity, charge)
-  values (v_user_id, p_service_id, trim(p_link), p_quantity)
+  values (v_user_id, p_service_id, trim(p_link), p_quantity, v_charge)
   returning id into v_order_id;
   insert into public.transactions (user_id, amount, type, status)
   values (v_user_id, v_charge, 'debit', 'completed');
