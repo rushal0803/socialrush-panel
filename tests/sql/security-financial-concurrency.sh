@@ -33,3 +33,13 @@ echo 'PASS: independent PostgreSQL connections, global capture identity, fenced 
 "${PSQL[@]}" -f tests/sql/security-manual-checkout.integration.sql
 "${PSQL[@]}" -f tests/sql/security-admin-financial.integration.sql
 "${PSQL[@]}" -f tests/sql/security-reward-trigger.integration.sql
+"${PSQL[@]}" -f tests/sql/security-manual-review-restore.setup.sql
+review="SELECT set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); SELECT public.admin_review_manual_wallet_payment('00000000-0000-4000-8000-000000000941','approve','SYNTHETIC941','Synthetic independent receipt evidence')"
+run "$review" >"$tmp/m1" 2>&1 & a=$!
+run "$review" >"$tmp/m2" 2>&1 & b=$!
+wa=0; wb=0; wait "$a" || wa=$?; wait "$b" || wb=$?
+if [[ "$wa" -eq 0 && "$wb" -ne 0 ]]; then grep -q 'Pending manual deposit not found' "$tmp/m2"; elif [[ "$wa" -ne 0 && "$wb" -eq 0 ]]; then grep -q 'Pending manual deposit not found' "$tmp/m1"; else cat "$tmp/m1" "$tmp/m2"; exit 1; fi
+"${PSQL[@]}" -c "UPDATE public.orders SET status='completed' WHERE id='00000000-0000-4000-8000-000000000946'" >"$tmp/reward1" 2>&1 & a=$!
+"${PSQL[@]}" -c "UPDATE public.orders SET status='completed' WHERE id='00000000-0000-4000-8000-000000000947'" >"$tmp/reward2" 2>&1 & b=$!
+wait "$a" || { cat "$tmp/reward1"; exit 1; }; wait "$b" || { cat "$tmp/reward2"; exit 1; }
+"${PSQL[@]}" -f tests/sql/security-manual-review-restore.assert.sql
