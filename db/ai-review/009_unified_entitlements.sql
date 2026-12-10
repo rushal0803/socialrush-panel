@@ -75,6 +75,9 @@ begin
  select * into o from socialrush_ai.unified_credit_operations where user_id=p_user and scope='generation' and op_id=p_id;
  if found then
   if o.fingerprint<>p_fingerprint or o.tool<>p_tool then raise exception 'GENERATION_CONFLICT';end if;
+  if o.state='reserved' and o.expires_at<=clock_timestamp() then
+   o.state:=socialrush_ai.finish_unified_generation(p_user,p_id,'recover',null);
+  end if;
   return jsonb_build_object('claimed',false,'state',o.state,'units',o.units);
  end if;
  if (p_tool in ('reel-script','content-calendar') and s.plan_id='free') or (p_tool='growth-plan' and s.plan_id not in ('business','agency')) then raise exception 'FEATURE_NOT_ENTITLED';end if;
@@ -109,6 +112,15 @@ begin
  update socialrush_ai.unified_credit_operations set state=terminal,content=case when terminal='completed' then p_content else null end where user_id=p_user and scope='generation' and op_id=p_id;
  return terminal;
 end $$;
+-- One bounded expired reservation per trusted worker transaction; no scheduler installed.
+create function socialrush_ai.recover_one_unified_generation() returns text
+language plpgsql security invoker set search_path='' as $
+declare u uuid; k text;
+begin
+ select user_id,op_id into u,k from socialrush_ai.unified_credit_operations where state='reserved' and expires_at<=clock_timestamp() order by expires_at,user_id,op_id limit 1;
+ if not found then return 'none';end if;
+ return socialrush_ai.finish_unified_generation(u,k,'recover',null);
+end $;
 create function socialrush_ai.read_unified_generation(p_user uuid,p_id text) returns jsonb
 language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('requestId',op_id,'tool',tool,'state',state,'units',units,'content',content,'createdAt',created_at) from socialrush_ai.unified_credit_operations where user_id=p_user and scope='generation' and op_id=p_id
