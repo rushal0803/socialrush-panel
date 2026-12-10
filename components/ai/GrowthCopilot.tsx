@@ -82,7 +82,7 @@ export default function GrowthCopilot({durable=false}:{durable?:boolean}){
      <button type="submit" disabled={busy||!ready} className={styles.primary}>{busy?"Working…":pending.current?"Retry saved request":"Build my mock growth plan"}</button>
      {durable&&busy&&<p role="status">Loading or saving growth plan…</p>}
      {dirty&&<p role="status">Inputs changed. Build a new plan to update the results.</p>}
-     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+     {error&&<p role="alert" data-testid="growth-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
     </form>
     <section className={styles.panel} aria-labelledby="audit-title">
      <p className={styles.eyebrow}>02 / SELF-ASSESSMENT</p><h2 id="audit-title">Profile readiness</h2><p>{plan.platform} · {plan.niche}</p>
@@ -106,7 +106,7 @@ export default function GrowthCopilot({durable=false}:{durable?:boolean}){
    <section id="roadmap" className={styles.panel}>
     <div className={styles.sectionHead}><div><p className={styles.eyebrow}>05 / CONTENT ROADMAP</p><h2>30-day organic growth plan</h2></div><small>Planning tasks and content ideas, not auto-posting</small></div>
     <div className={styles.weeks} role="group" aria-label="Roadmap week">{["Days 1–7","Days 8–14","Days 15–21","Days 22–30"].map((label,i)=><button key={label} type="button" aria-pressed={week===i} onClick={()=>setWeek(i)}>{label}</button>)}</div>
-    <ol className={styles.roadmap} data-testid="growth-roadmap">{weekDays.map(day=><li key={day.day}><div className={styles.day}>DAY<strong>{String(day.day).padStart(2,"0")}</strong></div><div className={styles.task}><small>{day.phase} · {day.format}</small><h3>{day.title}</h3><p>{day.task}</p></div><label className={styles.taskCheck}><input type="checkbox" disabled={busy||!ready||(durable&&(!saved||Boolean(pending.current)))} checked={done.includes(day.day)} onChange={()=>mark(day.day)} aria-label={"Complete day "+day.day}/><span>{done.includes(day.day)?"Done":"Mark done"}</span></label></li>)}</ol>
+    <ol className={styles.roadmap} data-testid="growth-roadmap">{weekDays.map(day=><li key={day.day}><div className={styles.day} data-testid="growth-day">DAY<strong>{String(day.day).padStart(2,"0")}</strong></div><div className={styles.task}><small>{day.phase} · {day.format}</small><h3>{day.title}</h3><p>{day.task}</p></div><label className={styles.taskCheck}><input type="checkbox" disabled={busy||!ready||(durable&&(!saved||Boolean(pending.current)))} checked={done.includes(day.day)} onChange={()=>mark(day.day)} aria-label={"Complete day "+day.day}/><span>{done.includes(day.day)?"Done":"Mark done"}</span></label></li>)}</ol>
    </section>
    <footer>Mock recommendations · No account access, external requests, real AI, payments or guaranteed growth. {durable?"Saved synthetic fixture plans and tasks persist across reloads.":"Edits and task progress reset on reload."}</footer>
   </div>
