@@ -50,6 +50,7 @@ const canonicalDestination = isProductionHost
     pathname === "/growth-copilot-preview" ||
     pathname === "/subscription-preview" ||
     pathname === "/agency-preview" ||
+    pathname === "/revenue-preview" ||
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/api/") ||
