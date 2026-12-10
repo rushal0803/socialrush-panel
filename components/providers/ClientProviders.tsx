@@ -9,7 +9,7 @@ import type { Currency, CurrencyRates } from "@/lib/currency";
 
 export default function ClientProviders({ children, initialCurrency, rates }: { children: ReactNode; initialCurrency?: Currency; rates?: CurrencyRates }) {
   const pathname = usePathname();
-  if (pathname === "/creator-studio-preview") return <>{children}</>;
+  if ((pathname === "/creator-studio-preview" || pathname === "/growth-copilot-preview")) return <>{children}</>;
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
