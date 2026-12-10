@@ -114,13 +114,13 @@ begin
 end $$;
 -- One bounded expired reservation per trusted worker transaction; no scheduler installed.
 create function socialrush_ai.recover_one_unified_generation() returns text
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $$
 declare u uuid; k text;
 begin
  select user_id,op_id into u,k from socialrush_ai.unified_credit_operations where state='reserved' and expires_at<=clock_timestamp() order by expires_at,user_id,op_id limit 1;
  if not found then return 'none';end if;
  return socialrush_ai.finish_unified_generation(u,k,'recover',null);
-end $;
+end $$;
 create function socialrush_ai.read_unified_generation(p_user uuid,p_id text) returns jsonb
 language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('requestId',op_id,'tool',tool,'state',state,'units',units,'content',content,'createdAt',created_at) from socialrush_ai.unified_credit_operations where user_id=p_user and scope='generation' and op_id=p_id
