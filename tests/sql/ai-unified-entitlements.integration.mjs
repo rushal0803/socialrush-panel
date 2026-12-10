@@ -48,7 +48,7 @@ test("shared monthly credits, concurrent admission, renewal, late refunds and is
  assert.equal(await invoke("to_jsonb(socialrush_ai.recover_one_unified_generation())",[]),"refunded");
  assert.equal((await snapshot(A)).unifiedCredits.remaining,600);
  // Spend 590 through actual growth/report transactions, then race two distinct tools.
- await psql("set role service_role; do $ declare i integer;begin for i in 1..28 loop perform socialrush_ai.save_unified_growth('00000000-0000-4000-8000-000000000091','stress-g'||i,'{\"fixture\":true}','{\"fixture\":true}');end loop;for i in 1..62 loop perform socialrush_ai.apply_unified_agency('unified-sql','00000000-0000-4000-8000-000000000091',jsonb_build_object('eventId','stress-r'||i,'action','generateReport','clientId','client'),i);end loop;end $;");
+ await psql("set role service_role; do $$ declare i integer;begin for i in 1..28 loop perform socialrush_ai.save_unified_growth('00000000-0000-4000-8000-000000000091','stress-g'||i,'{\"fixture\":true}','{\"fixture\":true}');end loop;for i in 1..62 loop perform socialrush_ai.apply_unified_agency('unified-sql','00000000-0000-4000-8000-000000000091',jsonb_build_object('eventId','stress-r'||i,'action','generateReport','clientId','client'),i);end loop;end $$;");
  assert.equal((await snapshot(A)).unifiedCredits.remaining,10);
  const cross=await Promise.allSettled([growth(A,"final-growth"),agency(A,"unified-sql","final-report",63)]);
  assert.equal(cross.filter(x=>x.status==="fulfilled").length,1);
