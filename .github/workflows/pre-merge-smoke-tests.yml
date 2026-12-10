@@ -22,6 +22,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: smoke-test-service-role-key
       SOCIALRUSH_CREATOR_STUDIO_FIXTURE: '1'
       SOCIALRUSH_GROWTH_COPILOT_FIXTURE: '1'
+      SOCIALRUSH_SUBSCRIPTION_FIXTURE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,6 +70,14 @@ jobs:
       - name: Install Chromium for smoke tests
         run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
+      - name: Upload subscription browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: subscription-browser-screenshots
+          path: test-results/subscription-fixture*/**/subscription-*.png
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload Growth Copilot browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
