@@ -2,6 +2,8 @@
 import { spawn } from "node:child_process";
 import { createDurableAdapter } from "../../lib/ai/durable-mock-api.mjs";
 const queries={
+  read_mock_revenue:"select socialrush_ai.read_mock_revenue(:'a'::uuid);",
+  save_mock_revenue_scenario:"select socialrush_ai.save_mock_revenue_scenario(:'a'::uuid,:'b',:'c',:'d'::integer,:'e'::integer,:'f'::integer,:'g'::integer);",
   read_mock_agency:"select socialrush_ai.read_mock_agency(:'a',:'b'::uuid);",
   apply_mock_agency:"select socialrush_ai.apply_mock_agency(:'a',:'b'::uuid,:'c'::jsonb,:'d'::integer);",
   read_mock_subscription:"select socialrush_ai.read_mock_subscription(:'a'::uuid);",
