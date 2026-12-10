@@ -1,0 +1,40 @@
+import {test,expect} from "@playwright/test";
+import {createHmac} from "node:crypto";
+import {SAMPLE_PROFILE} from "../../lib/ai/growth-copilot-fixture.mjs";
+const root="http://127.0.0.1:3001/api/ai/";
+const id=(n:number)=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
+function token(sub:string){
+ const now=Math.floor(Date.now()/1000);
+ const payload=Buffer.from(JSON.stringify({sub,ver:1,aud:"socialrush-local-ai-v1",iat:now,exp:now+300})).toString("base64url");
+ return payload+"."+createHmac("sha256",Buffer.from(process.env.SOCIALRUSH_SECURE_FIXTURE_KEY||"","hex")).update(payload).digest("base64url");
+}
+test("actual secure HTTP routes share one monthly credit pool across tools",async({request})=>{
+ test.skip(process.env.SOCIALRUSH_UNIFIED_FIXTURE!=="1","Explicit unified disposable fixture only");
+ const a=token(id(93)),b=token(id(94));
+ const headers=(t:string)=>({cookie:"sr_ai_fixture_session="+t,origin:"http://127.0.0.1:3001","content-type":"application/json"});
+ const get=(route:string,t=a)=>request.get(root+route,{headers:headers(t)});
+ const post=(route:string,data:object,t=a)=>request.post(root+route,{headers:headers(t),data});
+ const result=async(r:Awaited<ReturnType<typeof get>>,status=200)=>{expect(r.status(),await r.text()).toBe(status);return r.json();};
+ const snapshot=async()=> (await result(await get("subscription-fixture"))).subscription;
+ expect((await snapshot()).remaining).toBe(10);
+ await result(await post("generate",{requestId:"locked",tool:"reel-script",topic:"Synthetic",language:"en"}),403);
+ const upgrade={event:{eventId:"upgrade",action:"checkout",planId:"agency",outcome:"success"},revision:0};
+ expect((await result(await post("subscription-fixture",upgrade))).subscription.remaining).toBe(600);
+ const generation={requestId:"caption",tool:"caption",topic:"Synthetic",language:"en"};
+ await result(await post("generate",generation));
+ await result(await post("creator-studio-fixture",generation));
+ const growth={action:"generate",requestId:"plan",profile:SAMPLE_PROFILE};
+ await result(await post("growth-copilot-fixture",growth));
+ await result(await post("growth-copilot-fixture",growth));
+ const report={event:{eventId:"report",action:"generateReport",clientId:"client"},revision:0};
+ expect((await result(await post("agency-fixture",report))).agency.remaining).toBe(584);
+ expect((await result(await post("agency-fixture",report))).agency.remaining).toBe(584);
+ expect((await result(await get("generate"))).balance).toBe(584);
+ expect((await snapshot()).remaining).toBe(584);
+ expect((await result(await get("subscription-fixture",b))).subscription.remaining).toBe(10);
+ await result(await post("subscription-fixture",{event:{eventId:"consume",action:"consume",tool:"caption"},revision:1}),400);
+ expect((await result(await post("subscription-fixture",{event:{eventId:"renew",action:"renew",outcome:"failed"},revision:1}))).subscription.remaining).toBe(10);
+ await result(await get("growth-copilot-fixture"),403);
+ await result(await get("agency-fixture"),403);
+ expect((await result(await get("generate"))).balance).toBe(10);
+});
