@@ -1,9 +1,18 @@
 "use client";
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import { useState, useEffect, useRef, useCallback, type FormEvent } from "react";
 import { STUDIO_TOOLS, STUDIO_LANGUAGES, initialStudio, generateStudio } from "@/lib/ai/creator-studio-fixture.mjs";
 import styles from "./CreatorStudio.module.css";
 
 type HistoryRow={id:string|number;name:string;cost:number;content:string;status?:string};
+type SnapshotRow={requestId:string;tool:string;units:number;content:string|null;state:"reserved"|"completed"|"refunded"};
+function isSnapshotRow(value:unknown):value is SnapshotRow{
+ if(!value||typeof value!=="object")return false;
+ const row=value as Record<string,unknown>;
+ return typeof row.requestId==="string"&&typeof row.tool==="string"&&typeof row.units==="number"&&Number.isInteger(row.units)&&row.units>0&&
+  (row.content===null||typeof row.content==="string")&&
+  (row.state==="reserved"||row.state==="completed"||row.state==="refunded");
+}
+
 export default function CreatorStudio({durable=false}:{durable?:boolean}){
  const [toolId,setTool]=useState("caption");
  const [topic,setTopic]=useState("");
@@ -15,21 +24,24 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
  const locked=useRef(false);
  const pending=useRef<{requestId:string;tool:string;language:string;topic:string}|null>(null);
  const endpoint="/api/ai/creator-studio-fixture";
- async function refresh(){
-  const response=await fetch(endpoint,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+ const refresh=useCallback(async(signal?:AbortSignal)=>{
+  const response=await fetch(endpoint,{cache:"no-store",signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)});
   const data=await response.json();
-  if(!response.ok||data.mock!==true||!Number.isInteger(data.balance)||data.balance<0||!Array.isArray(data.history))throw Error("History unavailable");
-  const history:HistoryRow[]=data.history.map((row:any)=>({id:row.requestId,name:STUDIO_TOOLS.find(t=>t.id===row.tool)?.name||row.tool,cost:row.units,content:row.content||"",status:row.state}));
+  if(!response.ok||data.mock!==true||!Number.isInteger(data.balance)||data.balance<0||!Array.isArray(data.history)||!data.history.every(isSnapshotRow))throw Error("History unavailable");
+  const history:HistoryRow[]=(data.history as SnapshotRow[]).map(row=>({id:row.requestId,name:STUDIO_TOOLS.find(t=>t.id===row.tool)?.name||row.tool,cost:row.units,content:row.content||"",status:row.state}));
+  if(signal?.aborted)return;
   setState(s=>({...s,balance:data.balance,history}));setReady(true);
- }
- useEffect(()=>{if(!durable)return;let active=true;refresh().catch(()=>{if(active){setReady(false);setNotice("Unable to load demo credits. Refresh history to try again.");}}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};},[durable]);
- async function refreshClick(){if(locked.current)return;locked.current=true;setBusy(true);try{await refresh();setNotice("History refreshed.");}catch{setReady(false);setNotice("History unavailable. Please try again.");}finally{setBusy(false);locked.current=false;}}
+ },[]);
+ const hasReserved=(state.history as HistoryRow[]).some(row=>row.status==="reserved");
+ const clearUnavailable=()=>{setReady(false);setState(s=>({...s,history:[],output:""}));};
+ useEffect(()=>{if(!durable)return;const controller=new AbortController();refresh(controller.signal).catch(()=>{if(!controller.signal.aborted){setReady(false);setState(s=>({...s,history:[],output:""}));setNotice("Unable to load demo credits. Refresh history to try again.");}}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});return()=>controller.abort();},[durable,refresh]);
+ async function refreshClick(){if(locked.current)return;locked.current=true;setBusy(true);try{await refresh();setNotice("History refreshed.");}catch{clearUnavailable();setNotice("History unavailable. Please try again.");}finally{setBusy(false);locked.current=false;}}
  const [copyStatus,setCopyStatus]=useState("");
  const tool=STUDIO_TOOLS.find(t=>t.id===toolId)!;
  async function generate(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setCopyStatus("");
   if(!durable){setState(s=>generateStudio(s,toolId,topic,language));return;}
-  if(locked.current||!ready)return;
+  if(locked.current||!ready||(hasReserved&&!pending.current))return;
   locked.current=true;setBusy(true);setNotice("");setState(s=>({...s,error:""}));
   const input=pending.current||{requestId:crypto.randomUUID(),tool:toolId,language:({English:"en",Hindi:"hi",Hinglish:"hinglish"} as Record<string,string>)[language],topic:topic.trim()};
   pending.current=input;
@@ -46,7 +58,7 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
     setNotice(result.error==="INSUFFICIENT_AI_CREDITS"?"Not enough demo credits.":"Request rejected. Please try again.");pending.current=null;
    }
   }catch{setNotice("Connection interrupted. Retry the same request to avoid a duplicate charge.");}
-  try{await refresh();}catch{setReady(false);setNotice("Balance could not be confirmed. Refresh history before retrying.");}
+  try{await refresh();}catch{clearUnavailable();setNotice("Balance could not be confirmed. Refresh history before retrying.");}
   finally{setBusy(false);locked.current=false;}
  }
  async function copy(){
@@ -81,11 +93,12 @@ export default function CreatorStudio({durable=false}:{durable?:boolean}){
      <label htmlFor="studio-language">Preferred language</label>
      <select id="studio-language" value={language} onChange={e=>setLanguage(e.target.value)}>{STUDIO_LANGUAGES.map(l=><option key={l}>{l}</option>)}</select>
      <small>Language preference is shown; all demo outputs are English.</small>
-     <button className={styles.primary} type="submit" disabled={busy||!ready||(!pending.current&&(state.balance<tool.cost||!topic.trim()))}>{busy?"Working…":pending.current?"Retry pending request":<>Generate mock content · {tool.cost} credit{tool.cost===1?"":"s"}</>}</button>
+     <button className={styles.primary} type="submit" disabled={busy||!ready||(!pending.current&&(hasReserved||state.balance<tool.cost||!topic.trim()))}>{busy?"Working…":pending.current?"Retry pending request":<>Generate mock content · {tool.cost} credit{tool.cost===1?"":"s"}</>}</button>
      {state.error&&<p role="alert">{state.error}</p>}
      {notice&&<p role="status" data-testid="studio-notice">{notice}</p>}
      {busy&&<p role="status" data-testid="studio-loading">Loading mock workspace…</p>}
-     {state.balance<tool.cost&&<p role="status">Not enough demo credits for this tool.</p>}
+     {durable&&ready&&hasReserved&&!pending.current&&<p role="status" data-testid="studio-recovery">A saved request is still reserved. Refresh history after recovery; new generations are paused to avoid another charge.</p>}
+     {ready&&state.balance<tool.cost&&<p role="status">Not enough demo credits for this tool.</p>}
     </form>
     <section className={styles.panel} aria-labelledby="studio-output-title">
      <p className={styles.eyebrow}>02 / OUTPUT</p><h2 id="studio-output-title">Your draft</h2><p>Review and edit your ideas before publishing anywhere.</p>
