@@ -39,7 +39,7 @@ jobs:
       - name: Synthetic Canara PDF extraction and review (fixture only)
         run: |
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
-          node --test tests/integration/canara-synthetic-pdf-review.test.mjs
+          node --test tests/integration/canara-synthetic-pdf-review.test.mjs tests/integration/canara-local-review-handler.test.mjs
       - name: Phase 1 canonical and crawl contract tests
         run: node --test tests/unit/phase1-seo-contract.test.mjs
       - name: Verify PR 624 blog image assets
