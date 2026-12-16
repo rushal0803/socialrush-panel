@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {createCanaraSyntheticPdf} from '../../lib/admin/canara-synthetic-pdf-fixture.mjs';
 import {reviewCanaraSyntheticLayout} from '../../lib/admin/canara-epassbook-layout-review.mjs';
 
 // Generate only known synthetic PDF bytes in memory. This test does not accept
@@ -44,4 +45,10 @@ test('PDF with missing fixture marker or inconsistent balance fails closed',()=>
  const lines=makeLines(incoming);lines[0]='NOT A FIXTURE';
  assert.equal(reviewCanaraSyntheticLayout(extract(fixturePdf(lines))).ok,false);
  assert.equal(reviewCanaraSyntheticLayout(extract(fixturePdf(makeLines(incoming,'601.00')))).ok,false);
+});
+
+test('admin QA download uses exact binary fixture already verified by Poppler',()=>{
+ const pdf=createCanaraSyntheticPdf();
+ assert.deepEqual(pdf,fixturePdf(makeLines(incoming)));
+ assert.equal(reviewCanaraSyntheticLayout(extract(pdf)).ok,true);
 });

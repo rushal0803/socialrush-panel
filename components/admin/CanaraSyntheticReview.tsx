@@ -1,0 +1,37 @@
+"use client";
+import { useState } from "react";
+
+type Review = { rowsExamined: number; ambiguousRows: number; excludedRows: number; candidates: { reference: string; amountPaise: number; method: string }[] };
+
+export default function CanaraSyntheticReview() {
+  const [file, setFile] = useState<File | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (!file || busy) return;
+    setBusy(true); setError(""); setReview(null);
+    try {
+      const r = await fetch("/api/admin/bank-receipt-review", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file, cache: "no-store" });
+      const data = await r.json();
+      if (!r.ok) { setError(typeof data.error === "string" ? data.error : "Synthetic review unavailable"); return; }
+      setReview(data.review);
+    } catch { setError("Synthetic review unavailable"); }
+    finally { setBusy(false); }
+  }
+  return <section className="panel-card mt-5 p-5 space-y-3">
+    <h2 className="text-base font-bold">Canara Bank — local synthetic PDF review</h2>
+    <p className="text-xs">QA only. Download the dummy PDF below and select that exact file. Do not upload a real bank statement. No payment approval, storage or wallet credit.</p>
+    <a className="inline-block text-sm underline" href="/api/admin/bank-receipt-review" download>Download synthetic sample PDF</a>
+    <label className="block text-xs">Select synthetic sample PDF
+      <input className="block mt-2" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{setFile(e.target.files?.[0] ?? null);setReview(null);setError("");}} />
+    </label>
+    <button type="button" disabled={!file || busy} onClick={submit} className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Reviewing…" : "Review synthetic PDF"}</button>
+    {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
+    {review && <div aria-live="polite" className="text-xs space-y-2">
+      <p>{review.rowsExamined} rows examined · {review.excludedRows} excluded · {review.ambiguousRows} ambiguous</p>
+      <p className="font-semibold">Review candidates (not approved payments)</p>
+      {review.candidates.map(r=><p key={r.reference}>{r.reference} — INR {(r.amountPaise/100).toFixed(2)} — {r.method}</p>)}
+    </div>}
+  </section>;
+}
