@@ -1,0 +1,3 @@
+source_id,receiving_account_id,reference,method,currency,amount_inr,direction,status,settled_at_utc
+fixture-row-001,fixture-account-a,FIXTURE-UPI-001,manual_upi,INR,500.00,credit,settled,2026-12-16T10:00:00.000Z
+fixture-row-002,fixture-account-a,FIXTURE-BANK-002,manual_bank_transfer,INR,1250.25,credit,settled,2026-12-16T11:00:00.000Z
