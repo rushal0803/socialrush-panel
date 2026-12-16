@@ -188,3 +188,27 @@ test("atomic checkout migration restricts RPC execution to service_role", () => 
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) TO service_role;/);
   assert.match(sql, /IF coalesce\(auth\.jwt\(\)->>'role',''\) <> 'service_role' THEN/);
 });
+
+test("legacy payments action delegates to atomic receipt review without fallback", () => {
+  const legacy = actions.slice(actions.indexOf("export async function reviewPayment("), actions.indexOf("export async function setTicketStatus("));
+  assert.match(legacy, /await reviewManualWalletPayment\(formData\)/);
+  assert.doesNotMatch(legacy, /\.rpc\("admin_review_payment"/);
+  const page = readFileSync("app/admin/payments/page.tsx", "utf8");
+  assert.match(page, /name="receiptVerified" value="yes" required/);
+});
+test("admin financial actions fail closed for anonymous, blocked or unavailable accounts", () => {
+  const guard = actions.slice(actions.indexOf("async function requireAdmin("), actions.indexOf("function text("));
+  assert.match(guard, /authError \|\| !user \|\| user\.is_anonymous !== false/);
+  assert.match(guard, /profileError \|\| profile\?\.role !== "admin" \|\| profile\.is_blocked !== false/);
+  assert.ok(guard.indexOf("profile.is_blocked !== false") < guard.indexOf("createAdminClient()"));
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  assert.match(route, /authError \|\| !user \|\| user\.is_anonymous !== false/);
+});
+test("reward review rejects invalid decisions and protects terminal ledger state", () => {
+  const reward = actions.slice(actions.indexOf("export async function reviewReward("), actions.indexOf("export async function moderateReview("));
+  assert.ok(reward.includes('!["credit", "reject"].includes(decision)'));
+  assert.ok(reward.includes('.in("status", ["pending", "approved"]).is("transaction_id", null)'));
+  assert.ok(reward.includes('if (error || !data) throw new Error'));
+  const page = readFileSync("app/admin/rewards/page.tsx", "utf8");
+  assert.equal(page.split('disabled={!["pending","approved"].includes(e.status)}').length - 1, 2);
+});

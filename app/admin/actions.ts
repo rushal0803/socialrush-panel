@@ -8,10 +8,10 @@ import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
 
 async function requireAdmin() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user || user.is_anonymous !== false) redirect("/login");
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role,is_blocked").eq("id", user.id).single();
+  if (profileError || profile?.role !== "admin" || profile.is_blocked !== false) redirect("/dashboard");
   return { supabase, user, adminSupabase: createAdminClient() };
 }
 
@@ -19,7 +19,24 @@ function text(formData: FormData, name: string) { return String(formData.get(nam
 function number(formData: FormData, name: string) { return Number(formData.get(name)); }
 
 export async function updateRewardRules(formData: FormData) { const {supabase,user}=await requireAdmin();const {error}=await supabase.from("reward_programme_rules").update({enabled:text(formData,"enabled")==="true",manual_approval:text(formData,"manual_approval")==="true",minimum_order_amount:number(formData,"minimum_order_amount"),referrer_reward:number(formData,"referrer_reward"),new_customer_reward:number(formData,"new_customer_reward"),referral_expiry_days:number(formData,"referral_expiry_days"),loyalty_spend_threshold:number(formData,"loyalty_spend_threshold")||null,loyalty_reward:number(formData,"loyalty_reward")||null,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",true);if(error)throw new Error(error.message);revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards") }
-export async function reviewReward(formData: FormData){const{supabase,adminSupabase}=await requireAdmin();const id=text(formData,"id"),decision=text(formData,"decision");if(decision==="credit"){const{error}=await adminSupabase.rpc("admin_credit_reward",{p_event:id});if(error)throw new Error(error.message)}else{await supabase.from("customer_reward_events").update({status:"rejected",internal_note:text(formData,"note"),updated_at:new Date().toISOString()}).eq("id",id)}revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards")}
+export async function reviewReward(formData: FormData) {
+  const { supabase, adminSupabase } = await requireAdmin();
+  const id = text(formData, "id"), decision = text(formData, "decision");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+      !["credit", "reject"].includes(decision)) throw new Error("Invalid reward review request.");
+  if (decision === "credit") {
+    const { error } = await adminSupabase.rpc("admin_credit_reward", { p_event: id });
+    if (error) throw new Error("Unable to credit reward.");
+  } else {
+    const { data, error } = await supabase.from("customer_reward_events")
+      .update({ status: "rejected", internal_note: text(formData, "note"), updated_at: new Date().toISOString() })
+      .eq("id", id).in("status", ["pending", "approved"]).is("transaction_id", null)
+      .select("id").maybeSingle();
+    if (error || !data) throw new Error("Reward is no longer eligible for rejection.");
+  }
+  revalidatePath("/admin/rewards");
+  revalidatePath("/dashboard/rewards");
+}
 
 export async function moderateReview(formData: FormData) {
   const { supabase, user } = await requireAdmin(); const id=text(formData,"id"); const status=text(formData,"status");
@@ -236,11 +253,8 @@ export async function deletePackage(formData: FormData) {
 }
 
 export async function reviewPayment(formData: FormData) {
-  const { adminSupabase } = await requireAdmin();
-  await adminSupabase.rpc("admin_review_payment", {
-    p_transaction_id: text(formData, "id"),
-    p_decision: text(formData, "decision"),
-  });
+  // Do not allow the legacy payment screen to bypass atomic receipt review.
+  await reviewManualWalletPayment(formData);
   revalidatePath("/admin/payments");
   revalidatePath("/admin/users");
   revalidatePath("/admin");
