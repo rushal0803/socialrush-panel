@@ -15,7 +15,14 @@ test("Phase 21 completion keeps privileged admin RPCs on the server-only service
   assert.match(adminActions, /adminSupabase\.rpc\("admin_credit_reward"/);
   assert.match(adminActions, /adminSupabase\.rpc\("admin_adjust_balance"/);
   assert.match(adminActions, /adminSupabase\.rpc\("admin_set_user_blocked"/);
-  assert.match(adminActions, /adminSupabase\.rpc\("admin_review_payment"/);
+  // Legacy review must delegate to the receipt-verified atomic service-role RPC.
+  const legacyReview = adminActions.slice(adminActions.indexOf("export async function reviewPayment("), adminActions.indexOf("export async function setTicketStatus("));
+  const atomicReview = adminActions.slice(adminActions.indexOf("export async function reviewManualWalletPayment("), adminActions.indexOf("export async function updateTransactionStatus("));
+  assert.match(legacyReview, /await reviewManualWalletPayment\(formData\)/);
+  assert.match(atomicReview, /await requireAdmin\(\)/);
+  assert.match(atomicReview, /receiptVerified/);
+  assert.match(atomicReview, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
+  assert.doesNotMatch(adminActions, /\.rpc\("admin_review_payment"/);
   assert.match(adminActions, /refundOrderToWalletOnce\(adminSupabase,/);
 
   assert.match(crmActions, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
