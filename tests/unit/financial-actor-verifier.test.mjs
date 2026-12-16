@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFinancialActorVerifier,verifyFinancialSession} from '../../lib/ai/financial-actor-verifier.mjs';
 import {readFileSync} from 'node:fs';
+import {atomicWalletRefund} from '../../lib/admin/atomic-wallet-refund.mjs';
 const u='00000000-0000-4000-8000-000000000021',s='00000000-0000-4000-8000-000000000031';
 function fixture({active=true,profile={id:u,role:'admin',is_blocked:false},claims={},error=false}={}){
  const client={auth:{getSession:async()=>({data:{session:{access_token:'synthetic'}}}),getClaims:async()=>({data:{claims:{role:'authenticated',is_anonymous:false,sub:u,session_id:s,exp:2000,...claims}}}),getUser:async()=>({data:{user:{id:u,is_anonymous:false}}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:profile})})})})};
@@ -21,7 +22,7 @@ function sessionGate({active=true, expectedUserId=u, env=policy, rpcError=false,
  return {run:()=>verifyFinancialSession({client,adminClient,expectedUserId,env}),calls:()=>calls};
 }
 test('financial action gate permits only the same verified active admin',async()=>{
- assert.deepEqual(await sessionGate().run(),{ok:true,status:200});
+ assert.deepEqual(await sessionGate().run(),{ok:true,status:200,actor:{userId:u,sessionId:s,role:'admin'},policy:{maxAgeSeconds:86400,idleSeconds:3600}});
  for(const [input,status] of [[{active:false},401],[{expectedUserId:s},401],[{blocked:true},403],[{rpcError:true},503]])assert.deepEqual(await sessionGate(input).run(),{ok:false,status});
 });
 test('financial action gate does not invoke RPC without explicit valid policy',async()=>{
@@ -78,4 +79,36 @@ test('order details PATCH cannot bypass active session or atomic refund gate',()
  const legacy=readFileSync('lib/admin/refund-order.ts','utf8');
  assert.match(legacy,/throw new Error\("Refund reconciliation required/);
  assert.doesNotMatch(legacy,/\.rpc\(|\.insert\(|\.update\(/);
+});
+
+test('atomic refund adapter stays disabled without explicit production cutover',async()=>{
+ const authorization=await sessionGate().run();
+ let calls=0;const adminClient={rpc:async()=>{calls++;throw Error('unexpected');}};
+ for(const env of [{},{VERCEL_ENV:'preview',SOCIALRUSH_ATOMIC_WALLET_REFUND_V2:'1'},{VERCEL_ENV:'production'}]){
+  assert.deepEqual(await atomicWalletRefund({adminClient,authorization,orderId:u,env}),{ok:false,status:503});
+ }
+ assert.equal(calls,0);
+});
+test('atomic refund adapter binds verified session, policy and exact replay without fallback',async()=>{
+ const authorization=await sessionGate().run(),env={VERCEL_ENV:'production',SOCIALRUSH_ATOMIC_WALLET_REFUND_V2:'1'};
+ for(const duplicate of [false,true]){
+  let calls=0;
+  const adminClient={rpc:async(name,args)=>{calls++;assert.equal(name,'admin_cancel_wallet_order_v2');assert.deepEqual(args,{p_order:s,p_actor:u,p_session:s,p_max_age_seconds:86400,p_idle_seconds:3600});return {data:{duplicate,refund_id:u,amount:50}};}};
+  assert.deepEqual(await atomicWalletRefund({adminClient,authorization,orderId:s,env}),{ok:true,status:200,refund:{refunded:!duplicate,alreadyRefunded:duplicate,amount:50}});
+  assert.equal(calls,1);
+ }
+ const bad={rpc:async()=>({error:{message:'private'}})};
+ assert.deepEqual(await atomicWalletRefund({adminClient:bad,authorization,orderId:s,env}),{ok:false,status:409});
+ assert.deepEqual(await atomicWalletRefund({adminClient:bad,authorization:{ok:false,status:401},orderId:s,env}),{ok:false,status:403});
+});
+test('only dedicated status endpoint can request atomic refund; no reopened terminal order',()=>{
+ const route=readFileSync('app/api/admin/orders/[id]/status/route.ts','utf8');
+ assert.match(route,/await atomicWalletRefund\(\{ adminClient: admin, authorization: financialAuth, orderId: params.id \}\)/);
+ assert.ok(route.indexOf('await atomicWalletRefund')<route.indexOf('.update(update)'));
+ assert.match(route,/Refunded orders cannot be reopened/);
+ for(const path of ['app/admin/actions.ts','app/api/admin/orders/[id]/route.ts']){
+  const source=readFileSync(path,'utf8');
+  assert.doesNotMatch(source,/await atomicWalletRefund\(/);
+  assert.match(source,/Refunded orders cannot be reopened/);
+ }
 });

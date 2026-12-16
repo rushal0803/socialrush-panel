@@ -185,6 +185,7 @@ export async function updateOrder(formData: FormData) {
 
   // Legacy balance + ledger writes were not atomic. Paid/unknown cancellations
   // require the separately reviewed refund workflow before changing order state.
+  if (currentOrder.status === "refunded" && nextStatus !== "refunded") throw new Error("Refunded orders cannot be reopened.");
   if (["cancelled", "refunded"].includes(nextStatus) &&
       (currentOrder.payment_status !== "failed" || nextStatus === "refunded")) {
     throw new Error("Refund reconciliation required. No order or wallet change was made.");

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
 import { recordTrustedEvent } from "@/lib/analytics/server";
@@ -6,17 +6,23 @@ import { orderNotificationEvents } from "@/lib/orders/notification-policy";
 import { enqueueOrderNotice } from "@/lib/orders/notification-outbox";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
+import { atomicWalletRefund } from "@/lib/admin/atomic-wallet-refund.mjs";
+import { isUuid, requireSameOrigin, requireJson } from "@/lib/security/request";
 
 const statuses = new Set([
   "pending", "processing", "in_progress", "partial", "completed", "cancelled",
   "refunded", "failed", "refill_requested", "refilling",
 ]);
 
-export async function POST(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
   const auth = await requireAdminApi();
   if ("response" in auth) return auth.response;
-  const financialAuth = await verifyFinancialAdminSession(auth.supabase, createAdminClient(), auth.user.id);
+  const originError = requireSameOrigin(request); if (originError) return originError;
+  const jsonError = requireJson(request); if (jsonError) return jsonError;
+  if (!isUuid(params.id)) return NextResponse.json({ error: "Invalid order ID" }, { status: 422 });
+  const admin = createAdminClient();
+  const financialAuth = await verifyFinancialAdminSession(auth.supabase, admin, auth.user.id);
   if (!financialAuth.ok) return NextResponse.json({ error: "Financial authorization unavailable" }, { status: financialAuth.status });
   const body = (await request.json().catch(() => null)) as { status?: string; note?: string; receiptVerified?: boolean; verifiedTransactionId?: string } | null;
   const status = String(body?.status ?? "").toLowerCase();
@@ -42,6 +48,18 @@ export async function POST(request: Request, { params: paramsPromise }: { params
     }
   }
 
+  // Explicit refund command only; atomic RPC owns balance, ledger and status.
+  if (status === "refunded" && currentOrder.payment_status === "paid" &&
+      ["pending", "refunded"].includes(currentOrder.status)) {
+    const result = await atomicWalletRefund({ adminClient: admin, authorization: financialAuth, orderId: params.id });
+    if (!result.ok) return NextResponse.json({ error: "Refund reconciliation required. Refresh order and contact support; do not manually credit the wallet." }, { status: result.status });
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${params.id}`);
+    revalidatePath("/dashboard/orders");
+    revalidatePath("/dashboard/wallet");
+    return NextResponse.json({ data: { id: params.id, status: "refunded" }, refund: result.refund });
+  }
+  if (currentOrder.status === "refunded") return NextResponse.json({ error: "Refunded orders cannot be reopened." }, { status: 409 });
   if (["cancelled", "refunded"].includes(status) &&
       (currentOrder.payment_status !== "failed" || status === "refunded")) {
     return NextResponse.json({ error: "Refund reconciliation required. No order or wallet change was made." }, { status: 409 });

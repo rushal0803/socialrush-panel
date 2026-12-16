@@ -74,6 +74,9 @@ export async function PATCH(request: NextRequest, { params: paramsPromise }: { p
     return NextResponse.json({ error: "Payment is awaiting verification. Use the dedicated payment approval workflow before fulfillment." }, { status: 409 });
   }
 
+  if (currentOrder.status === "refunded" && update.status !== undefined && update.status !== "refunded") {
+    return NextResponse.json({ error: "Refunded orders cannot be reopened." }, { status: 409 });
+  }
   if (["cancelled", "refunded"].includes(String(update.status)) &&
       (currentOrder.payment_status !== "failed" || update.status === "refunded")) {
     return NextResponse.json({ error: "Refund reconciliation required. No order or wallet change was made." }, { status: 409 });

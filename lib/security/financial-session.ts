@@ -7,6 +7,6 @@ export async function verifyFinancialAdminSession(
   client: Awaited<ReturnType<typeof createClient>>,
   adminClient: ReturnType<typeof createAdminClient>,
   expectedUserId: string,
-): Promise<{ ok: boolean; status: number }> {
+): Promise<{ ok: boolean; status: number; actor?: { userId: string; sessionId: string; role: string }; policy?: { maxAgeSeconds: number; idleSeconds: number } }> {
   return verifyFinancialSession({ client, adminClient, expectedUserId });
 }
