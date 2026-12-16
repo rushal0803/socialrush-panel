@@ -33,3 +33,14 @@ psql_in "$restore_db" -At -f /dev/stdin < tests/sql/security-financial-restore.s
 cmp "$tmp/before" "$tmp/after-negative"
 echo 'PASS: normalized ACL defaults retain sensitivity to actual privilege drift'
 echo 'PASS: synthetic financial dump/restore, row fingerprints, financial ACLs, indexes, triggers and post-restore replay'
+
+# Execute the exact forward SQL artifact in a new synthetic database on the
+# guarded CI container via its local socket. Do not alter the source fixture.
+expand_db=socialrush_financial_expand_candidate
+[[ "$(psql_in postgres -Atc "select count(*) from pg_database where datname='socialrush_financial_expand_candidate'")" == 0 ]]
+docker exec "$container" createdb -U postgres -T template0 "$expand_db"
+psql_in "$expand_db" -f /dev/stdin < tests/sql/financial-expand-candidate.setup.sql
+sha256sum docs/release/sql/financial-session-wallet-refund-expand-REVIEW-ONLY.sql
+psql_in "$expand_db" -f /dev/stdin < docs/release/sql/financial-session-wallet-refund-expand-REVIEW-ONLY.sql
+psql_in "$expand_db" -f /dev/stdin < tests/sql/financial-expand-candidate.verify.sql
+docker exec "$container" dropdb -U postgres "$expand_db"
