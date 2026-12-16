@@ -43,7 +43,23 @@ test('sensitive admin server actions check session before writes',()=>{
  for(const path of ['app/api/admin/orders/[id]/status/route.ts','app/api/payments/razorpay/refund/route.ts']){
   const source=readFileSync(path,'utf8');
   assert.match(source,/if \(!financialAuth\.ok\) return NextResponse\.json/);
-  const write=source.search(/\.update\(|await razorpayRequest</);
-  assert.ok(write>source.indexOf('await verifyFinancialAdminSession'),path);
+  if(path.includes('razorpay/refund')){
+   assert.doesNotMatch(source,/razorpayRequest|\.rpc\("admin_refund_wallet_payment"/);
+   assert.ok(source.indexOf('Refund reconciliation required before provider dispatch')>source.indexOf('await verifyFinancialAdminSession'));
+  }else{
+   const write=source.search(/\.update\(/);
+   assert.ok(write>source.indexOf('await verifyFinancialAdminSession'),path);
+   assert.ok(source.indexOf('Refund reconciliation required')<write,path);
+  }
  }
+});
+
+test('legacy order cancellation cannot move money or status before reconciliation',()=>{
+ const actions=readFileSync('app/admin/actions.ts','utf8');
+ const order=actions.slice(actions.indexOf('export async function updateOrder('),actions.indexOf('export async function adjustBalance('));
+ assert.match(order,/currentOrder.payment_status !== "failed"/);
+ assert.ok(order.indexOf('Refund reconciliation required')<order.indexOf('.update('));
+ assert.doesNotMatch(order,/refundOrderToWalletOnce\(|admin_adjust_balance/);
+ assert.match(order,/\.eq\("status", currentOrder.status\)/);
+ assert.match(order,/\.eq\("payment_status", currentOrder.payment_status\)/);
 });

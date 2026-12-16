@@ -43,3 +43,5 @@ if [[ "$wa" -eq 0 && "$wb" -ne 0 ]]; then grep -q 'Pending manual deposit not fo
 "${PSQL[@]}" -c "UPDATE public.orders SET status='completed' WHERE id='00000000-0000-4000-8000-000000000947'" >"$tmp/reward2" 2>&1 & b=$!
 wait "$a" || { cat "$tmp/reward1"; exit 1; }; wait "$b" || { cat "$tmp/reward2"; exit 1; }
 "${PSQL[@]}" -f tests/sql/security-manual-review-restore.assert.sql
+
+"${PSQL[@]}" -f tests/sql/security-order-refund-atomic.integration.sql

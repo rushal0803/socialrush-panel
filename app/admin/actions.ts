@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
 import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
 
 async function requireAdmin() {
@@ -184,7 +183,13 @@ export async function updateOrder(formData: FormData) {
     throw new Error("Verify the incoming payment through the dedicated approval workflow before fulfillment.");
   }
 
-  await supabase
+  // Legacy balance + ledger writes were not atomic. Paid/unknown cancellations
+  // require the separately reviewed refund workflow before changing order state.
+  if (["cancelled", "refunded"].includes(nextStatus) &&
+      (currentOrder.payment_status !== "failed" || nextStatus === "refunded")) {
+    throw new Error("Refund reconciliation required. No order or wallet change was made.");
+  }
+  const { data: savedOrder, error: saveError } = await supabase
     .from("orders")
     .update({
       status: nextStatus,
@@ -193,14 +198,11 @@ export async function updateOrder(formData: FormData) {
       start_count: Number.isFinite(startCount) ? Math.max(0, startCount) : 0,
       remains: Number.isFinite(remains) ? Math.max(0, remains) : 0,
     })
-    .eq("id", orderId);
-
-  const refundStatuses = new Set(["cancelled", "refunded"]);
-  const shouldRefund = refundStatuses.has(nextStatus) && !refundStatuses.has(currentOrder.status);
-
-  if (shouldRefund) {
-    await refundOrderToWalletOnce(adminSupabase, currentOrder);
-  }
+    .eq("id", orderId)
+    .eq("status", currentOrder.status)
+    .eq("payment_status", currentOrder.payment_status)
+    .select("id").maybeSingle();
+  if (saveError || !savedOrder) throw new Error("Order changed or could not be updated.");
 
   revalidatePath("/admin/orders"); revalidatePath("/admin");
 }

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
-import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
 import { recordTrustedEvent } from "@/lib/analytics/server";
 import { orderNotificationEvents } from "@/lib/orders/notification-policy";
 import { enqueueOrderNotice } from "@/lib/orders/notification-outbox";
@@ -43,6 +42,10 @@ export async function POST(request: Request, { params: paramsPromise }: { params
     }
   }
 
+  if (["cancelled", "refunded"].includes(status) &&
+      (currentOrder.payment_status !== "failed" || status === "refunded")) {
+    return NextResponse.json({ error: "Refund reconciliation required. No order or wallet change was made." }, { status: 409 });
+  }
   const update: Record<string, string | null> = { status };
   if (awaitingPaymentVerification && status === "processing") {
     update.payment_status = "paid";
@@ -107,27 +110,7 @@ export async function POST(request: Request, { params: paramsPromise }: { params
     }
   }
 
-  let refund: Awaited<ReturnType<typeof refundOrderToWalletOnce>> | null = null;
-  if (
-    (status === "cancelled" || status === "refunded") &&
-    currentOrder.payment_status === "paid" &&
-    currentOrder.status !== "cancelled" &&
-    currentOrder.status !== "refunded"
-  ) {
-    try {
-      refund = await refundOrderToWalletOnce(auth.supabase, currentOrder, "Refund for cancelled order");
-    } catch (refundError) {
-      return NextResponse.json(
-        {
-          error:
-            refundError instanceof Error
-              ? `Order status updated, but wallet refund failed: ${refundError.message}`
-              : "Order status updated, but wallet refund failed.",
-        },
-        { status: 500 },
-      );
-    }
-  }
+  const refund = null; // No implicit refund; atomic settlement is a separate release gate.
 
   // Best-effort enqueue after the order update and refund handling. Email delivery remains gated.
   if (process.env.ORDER_NOTIFICATIONS_ENABLED === "true") {

@@ -23,13 +23,15 @@ test("Phase 21 completion keeps privileged admin RPCs on the server-only service
   assert.match(atomicReview, /receiptVerified/);
   assert.match(atomicReview, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
   assert.doesNotMatch(adminActions, /\.rpc\("admin_review_payment"/);
-  assert.match(adminActions, /refundOrderToWalletOnce\(adminSupabase,/);
+  assert.doesNotMatch(adminActions, /refundOrderToWalletOnce\(/);
+  assert.match(adminActions, /Refund reconciliation required\. No order or wallet change was made/);
 
   assert.match(crmActions, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
   assert.match(crmActions, /adminSupabase:createAdminClient\(\)/);
   assert.match(crmActions, /adminSupabase\.rpc\("admin_run_crm_automation"/);
   assert.match(refundRoute, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
-  assert.match(refundRoute, /admin\.rpc\("admin_refund_wallet_payment"/);
+  assert.doesNotMatch(refundRoute, /razorpayRequest|\.rpc\("admin_refund_wallet_payment"/);
+  assert.match(refundRoute, /Refund reconciliation required before provider dispatch/);
   assert.match(orderRoute, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
   assert.match(orderRoute, /saveInitialCount\(createAdminClient\(\),/);
   assert.doesNotMatch(orderRoute, /saveInitialCount\(supabase,/);
