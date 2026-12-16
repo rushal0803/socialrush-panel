@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFinancialActorVerifier} from '../../lib/ai/financial-actor-verifier.mjs';
+import {createFinancialActorVerifier,verifyFinancialSession} from '../../lib/ai/financial-actor-verifier.mjs';
+import {readFileSync} from 'node:fs';
 const u='00000000-0000-4000-8000-000000000021',s='00000000-0000-4000-8000-000000000031';
 function fixture({active=true,profile={id:u,role:'admin',is_blocked:false},claims={},error=false}={}){
  const client={auth:{getSession:async()=>({data:{session:{access_token:'synthetic'}}}),getClaims:async()=>({data:{claims:{role:'authenticated',is_anonymous:false,sub:u,session_id:s,exp:2000,...claims}}}),getUser:async()=>({data:{user:{id:u,is_anonymous:false}}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:profile})})})})};
@@ -11,3 +12,38 @@ test('authoritative admin identity is bound to verified session',async()=>assert
 test('revoked, expired and anonymous sessions rejected',async()=>{for(const x of [{active:false},{claims:{exp:1000}},{claims:{is_anonymous:true}}])assert.equal((await fixture(x)('admin')).status,401);});
 test('blocked, wrong role and mismatched profile denied',async()=>{for(const p of [{id:u,role:'admin',is_blocked:true},{id:u,role:'user',is_blocked:false},{id:s,role:'admin',is_blocked:false}])assert.equal((await fixture({profile:p})('admin')).status,403);});
 test('verifier error fails closed without leaking details',async()=>assert.deepEqual(await fixture({error:true})('admin'),{ok:false,status:503}));
+
+const policy={SOCIALRUSH_FINANCIAL_SESSION_MAX_AGE_SECONDS:'86400',SOCIALRUSH_FINANCIAL_SESSION_IDLE_SECONDS:'3600'};
+function sessionGate({active=true, expectedUserId=u, env=policy, rpcError=false, blocked=false}={}){
+ let calls=0;
+ const client={auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}}),getClaims:async()=>({data:{claims:{role:'authenticated',is_anonymous:false,sub:u,session_id:s,exp:Math.floor(Date.now()/1000)+600}}}),getUser:async()=>({data:{user:{id:u,is_anonymous:false}}})},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{id:u,role:'admin',is_blocked:blocked}})})})})};
+ const adminClient={rpc:async(name,args)=>{calls++;assert.equal(name,'ai_verify_active_session_review');assert.equal(args.p_user_id,u);assert.equal(args.p_session_id,s);return rpcError?{error:{message:'fixture error'}}:{data:active};}};
+ return {run:()=>verifyFinancialSession({client,adminClient,expectedUserId,env}),calls:()=>calls};
+}
+test('financial action gate permits only the same verified active admin',async()=>{
+ assert.deepEqual(await sessionGate().run(),{ok:true,status:200});
+ for(const [input,status] of [[{active:false},401],[{expectedUserId:s},401],[{blocked:true},403],[{rpcError:true},503]])assert.deepEqual(await sessionGate(input).run(),{ok:false,status});
+});
+test('financial action gate does not invoke RPC without explicit valid policy',async()=>{
+ for(const env of [{},{...policy,SOCIALRUSH_FINANCIAL_SESSION_IDLE_SECONDS:'0'},{...policy,SOCIALRUSH_FINANCIAL_SESSION_MAX_AGE_SECONDS:'1e6'},{...policy,SOCIALRUSH_FINANCIAL_SESSION_IDLE_SECONDS:'86401'}]){
+  const f=sessionGate({env});assert.deepEqual(await f.run(),{ok:false,status:503});assert.equal(f.calls(),0);
+ }
+});
+test('sensitive admin server actions check session before writes',()=>{
+ const source=readFileSync('app/admin/actions.ts','utf8');
+ for(const name of ['updateRewardRules','reviewReward','updateOrder','adjustBalance','changeUserRole','setUserBlocked','reviewManualWalletPayment','updateTransactionStatus']){
+  const start=source.indexOf('export async function '+name+'(');
+  assert.ok(start>=0,name);
+  const next=source.indexOf('export async function ',start+1);
+  const section=source.slice(start,next<0?undefined:next);
+  assert.match(section,/await verifyFinancialAdminSession\(supabase, adminSupabase, user\.id\)/,name);
+  const write=section.search(/\.rpc\(|\.update\(|\.insert\(/);
+  assert.ok(write<0||section.indexOf('await verifyFinancialAdminSession')<write,name);
+ }
+ for(const path of ['app/api/admin/orders/[id]/status/route.ts','app/api/payments/razorpay/refund/route.ts']){
+  const source=readFileSync(path,'utf8');
+  assert.match(source,/if \(!financialAuth\.ok\) return NextResponse\.json/);
+  const write=source.search(/\.update\(|await razorpayRequest</);
+  assert.ok(write>source.indexOf('await verifyFinancialAdminSession'),path);
+ }
+});

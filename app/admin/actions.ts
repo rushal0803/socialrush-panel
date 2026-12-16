@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
+import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -18,9 +19,13 @@ async function requireAdmin() {
 function text(formData: FormData, name: string) { return String(formData.get(name) || "").trim(); }
 function number(formData: FormData, name: string) { return Number(formData.get(name)); }
 
-export async function updateRewardRules(formData: FormData) { const {supabase,user}=await requireAdmin();const {error}=await supabase.from("reward_programme_rules").update({enabled:text(formData,"enabled")==="true",manual_approval:text(formData,"manual_approval")==="true",minimum_order_amount:number(formData,"minimum_order_amount"),referrer_reward:number(formData,"referrer_reward"),new_customer_reward:number(formData,"new_customer_reward"),referral_expiry_days:number(formData,"referral_expiry_days"),loyalty_spend_threshold:number(formData,"loyalty_spend_threshold")||null,loyalty_reward:number(formData,"loyalty_reward")||null,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",true);if(error)throw new Error(error.message);revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards") }
+export async function updateRewardRules(formData: FormData) { const { supabase, user, adminSupabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  const {error}=await supabase.from("reward_programme_rules").update({enabled:text(formData,"enabled")==="true",manual_approval:text(formData,"manual_approval")==="true",minimum_order_amount:number(formData,"minimum_order_amount"),referrer_reward:number(formData,"referrer_reward"),new_customer_reward:number(formData,"new_customer_reward"),referral_expiry_days:number(formData,"referral_expiry_days"),loyalty_spend_threshold:number(formData,"loyalty_spend_threshold")||null,loyalty_reward:number(formData,"loyalty_reward")||null,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",true);if(error)throw new Error(error.message);revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards") }
 export async function reviewReward(formData: FormData) {
-  const { supabase, adminSupabase } = await requireAdmin();
+  const { supabase, adminSupabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const id = text(formData, "id"), decision = text(formData, "decision");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
       !["credit", "reject"].includes(decision)) throw new Error("Invalid reward review request.");
@@ -151,7 +156,9 @@ export async function deleteCategory(formData: FormData) {
 }
 
 export async function updateOrder(formData: FormData) {
-  const { supabase, adminSupabase } = await requireAdmin();
+  const { supabase, adminSupabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
 
   const orderId = text(formData, "id");
   const nextStatus = text(formData, "status");
@@ -199,13 +206,24 @@ export async function updateOrder(formData: FormData) {
 }
 
 export async function adjustBalance(formData: FormData) {
-  const { adminSupabase } = await requireAdmin();
-  await adminSupabase.rpc("admin_adjust_balance", { p_user_id: text(formData, "user_id"), p_amount: number(formData, "amount"), p_operation: text(formData, "operation") });
+  const { adminSupabase, supabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
+  const targetId = text(formData, "user_id"), amount = number(formData, "amount"), operation = text(formData, "operation");
+  if (targetId === user.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId) ||
+      !Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100)) ||
+      Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7 || !["add", "deduct"].includes(operation)) {
+    throw new Error("Invalid balance adjustment.");
+  }
+  const { error } = await adminSupabase.rpc("admin_adjust_balance", { p_user_id: targetId, p_amount: amount, p_operation: operation });
+  if (error) throw new Error("Balance adjustment failed.");
   revalidatePath("/admin/users"); revalidatePath("/admin/transactions"); revalidatePath("/admin");
 }
 
 export async function changeUserRole(formData: FormData) {
-  const { supabase, user } = await requireAdmin();
+  const { supabase, user, adminSupabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const userId = text(formData, "user_id");
   if (userId === user.id && text(formData, "role") !== "admin") return;
   await supabase.from("profiles").update({ role: text(formData, "role") }).eq("id", userId);
@@ -213,7 +231,9 @@ export async function changeUserRole(formData: FormData) {
 }
 
 export async function setUserBlocked(formData: FormData) {
-  const { adminSupabase } = await requireAdmin();
+  const { adminSupabase, supabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   await adminSupabase.rpc("admin_set_user_blocked", {
     p_user_id: text(formData, "user_id"),
     p_blocked: text(formData, "blocked") === "true",
@@ -296,7 +316,9 @@ export async function updateWebsiteSettings(formData: FormData) {
 
 
 export async function reviewManualWalletPayment(formData: FormData) {
-  const { adminSupabase, user } = await requireAdmin();
+  const { adminSupabase, user, supabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const id = text(formData, "id");
   const decision = text(formData, "decision");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
@@ -332,7 +354,9 @@ export async function reviewManualWalletPayment(formData: FormData) {
 }
 
 export async function updateTransactionStatus(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, user, adminSupabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const id = text(formData, "id");
   const status = text(formData, "status");
   if (!["pending", "completed", "failed", "cancelled"].includes(status)) throw new Error("Invalid transaction status.");

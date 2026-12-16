@@ -6,6 +6,7 @@ import { recordTrustedEvent } from "@/lib/analytics/server";
 import { orderNotificationEvents } from "@/lib/orders/notification-policy";
 import { enqueueOrderNotice } from "@/lib/orders/notification-outbox";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
 
 const statuses = new Set([
   "pending", "processing", "in_progress", "partial", "completed", "cancelled",
@@ -16,6 +17,8 @@ export async function POST(request: Request, { params: paramsPromise }: { params
   const params = await paramsPromise;
   const auth = await requireAdminApi();
   if ("response" in auth) return auth.response;
+  const financialAuth = await verifyFinancialAdminSession(auth.supabase, createAdminClient(), auth.user.id);
+  if (!financialAuth.ok) return NextResponse.json({ error: "Financial authorization unavailable" }, { status: financialAuth.status });
   const body = (await request.json().catch(() => null)) as { status?: string; note?: string; receiptVerified?: boolean; verifiedTransactionId?: string } | null;
   const status = String(body?.status ?? "").toLowerCase();
   if (!statuses.has(status)) return NextResponse.json({ error: "Unsupported order status" }, { status: 422 });
