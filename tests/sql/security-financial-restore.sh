@@ -61,17 +61,19 @@ if [[ "$ra" -eq 0 && "$rb" -ne 0 ]]; then grep -q RECEIPT_ALREADY_CLAIMED "$tmp/
 elif [[ "$rb" -eq 0 && "$ra" -ne 0 ]]; then grep -q RECEIPT_ALREADY_CLAIMED "$tmp/bank-claim-1"
 else cat "$tmp/bank-claim-1" "$tmp/bank-claim-2"; exit 1; fi
 [[ "$(psql_in "$bank_db" -Atc "select count(*) from bank_receipt_fixture.claims")" == 2 ]]
+psql_in "$bank_db" -f /dev/stdin < db/security-review/012_synthetic_bank_settlement.sql
+psql_in "$bank_db" -f /dev/stdin < tests/sql/synthetic-bank-settlement.integration.sql
 # Reconnect and restore the durable synthetic state, including claim uniqueness.
 bank_restore=socialrush_bank_receipt_restore_fixture
 [[ "$(psql_in postgres -Atc "select count(*) from pg_database where datname='socialrush_bank_receipt_restore_fixture'")" == 0 ]]
 docker exec "$container" pg_dump -U postgres -d "$bank_db" --format=custom > "$tmp/bank.dump"
 docker exec "$container" createdb -U postgres -T template0 "$bank_restore"
 docker exec -i "$container" pg_restore -U postgres -d "$bank_restore" --exit-on-error --single-transaction < "$tmp/bank.dump"
-for tbl in batches receipts claims expectations accounts; do
+for tbl in batches receipts claims expectations accounts wallets payment_states settlements; do
   snapshot="select md5(coalesce(string_agg(to_jsonb(t)::text, '' order by to_jsonb(t)::text),'')) from bank_receipt_fixture.$tbl t"
   [[ "$(psql_in "$bank_db" -Atc "$snapshot")" == "$(psql_in "$bank_restore" -Atc "$snapshot")" ]]
 done
-[[ "$(psql_in "$bank_restore" -Atc "select count(*) from bank_receipt_fixture.claims")" == 2 ]]
+[[ "$(psql_in "$bank_restore" -Atc "select count(*) from bank_receipt_fixture.claims")" == 4 ]]
 docker exec "$container" dropdb -U postgres "$bank_restore"
 docker exec "$container" dropdb -U postgres "$bank_db"
 echo 'PASS: competing wallet/order receipt claims, durable receipt fingerprints and isolated restore'
