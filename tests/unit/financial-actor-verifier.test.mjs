@@ -63,3 +63,19 @@ test('legacy order cancellation cannot move money or status before reconciliatio
  assert.match(order,/\.eq\("status", currentOrder.status\)/);
  assert.match(order,/\.eq\("payment_status", currentOrder.payment_status\)/);
 });
+
+test('order details PATCH cannot bypass active session or atomic refund gate',()=>{
+ const source=readFileSync('app/api/admin/orders/[id]/route.ts','utf8');
+ const patch=source.slice(source.indexOf('export async function PATCH('));
+ const write=patch.indexOf('.update(update)');
+ assert.ok(write>0);
+ for(const guard of ['requireSameOrigin(request)','requireJson(request)','await verifyFinancialAdminSession','Refund reconciliation required']){
+  assert.ok(patch.indexOf(guard)>=0&&patch.indexOf(guard)<write,guard);
+ }
+ assert.match(patch,/currentOrder.payment_status !== "failed"/);
+ assert.match(patch,/\.eq\("status", currentOrder.status\)\.eq\("payment_status", currentOrder.payment_status\)/);
+ assert.doesNotMatch(patch,/refundOrderToWalletOnce\(/);
+ const legacy=readFileSync('lib/admin/refund-order.ts','utf8');
+ assert.match(legacy,/throw new Error\("Refund reconciliation required/);
+ assert.doesNotMatch(legacy,/\.rpc\(|\.insert\(|\.update\(/);
+});
