@@ -36,6 +36,10 @@ jobs:
       - run: npx tsc --noEmit
       - name: Complete unit regressions and live catalogue equivalence
         run: npm run test:unit && npm run test:live-service-facts
+      - name: Synthetic Canara PDF extraction and review (fixture only)
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          node --test tests/integration/canara-synthetic-pdf-review.test.mjs
       - name: Phase 1 canonical and crawl contract tests
         run: node --test tests/unit/phase1-seo-contract.test.mjs
       - name: Verify PR 624 blog image assets
