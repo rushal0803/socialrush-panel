@@ -14,7 +14,7 @@ export default function CanaraSyntheticReview() {
     if (!ready || !file || busy) return;
     setBusy(true); setError(""); setReview(null);
     try {
-      const r = await fetch("/api/admin/bank-receipt-review", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file, cache: "no-store" });
+      const r = await fetch("/api/admin/bank-receipt-review", { method: "POST", headers: { "Content-Type": "application/pdf", "X-SocialRUSH-Canara-Fixture": "1" }, body: file, cache: "no-store", mode: "same-origin", credentials: "same-origin", referrerPolicy: "same-origin", redirect: "error" });
       const data = await r.json();
       if (!r.ok) { setError(typeof data.error === "string" ? data.error : "Synthetic review unavailable"); return; }
       setReview(data.review);

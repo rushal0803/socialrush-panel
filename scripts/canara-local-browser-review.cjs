@@ -57,7 +57,7 @@ async function main(){
   // Never inherit hosted URL, API keys, payment flags or secrets.
   const env={PATH:process.env.PATH,HOME:process.env.HOME,CI:'true',NODE_ENV:'development',NEXT_TELEMETRY_DISABLED:'1',
    NEXT_PUBLIC_SUPABASE_URL:backend,NEXT_PUBLIC_SUPABASE_ANON_KEY:'fixture-anon-key',SUPABASE_SERVICE_ROLE_KEY:'fixture-service-key',
-   SOCIALRUSH_CANARA_LOCAL_FIXTURE:'1'};
+   SOCIALRUSH_CANARA_LOCAL_FIXTURE:'1',SOCIALRUSH_CANARA_LOCAL_ORIGIN:base};
   child=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev','--hostname','127.0.0.1','--port','3109'],{env,stdio:['ignore','inherit','inherit']});
   let spawnError;child.on('error',e=>{spawnError=e;});
   const deadline=Date.now()+90000;
@@ -102,7 +102,15 @@ async function main(){
   await expect(page.getByLabel('Select synthetic sample PDF')).toBeEnabled({timeout:45000});
   await page.getByLabel('Select synthetic sample PDF').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:pdf});
   await expect(page.getByRole('button',{name:'Review synthetic PDF'})).toBeEnabled({timeout:15000});
-  await page.getByRole('button',{name:'Review synthetic PDF'}).click();
+  const [reviewResponse]=await Promise.all([
+   page.waitForResponse(r=>new URL(r.url()).pathname===route&&r.request().method()==='POST'),
+   page.getByRole('button',{name:'Review synthetic PDF'}).click()
+  ]);
+  if(reviewResponse.status()!==200){
+   const h=await reviewResponse.request().allHeaders();
+   console.error('Local fixture POST diagnostic:',JSON.stringify({status:reviewResponse.status(),origin:h.origin??null,referer:h.referer??null,fetchSite:h['sec-fetch-site']??null,body:await reviewResponse.text()}));
+  }
+  assert.equal(reviewResponse.status(),200);
   await expect(page.getByText('Review candidates (not approved payments)')).toBeVisible({timeout:30000});
   await expect(page.getByText('FIXTURE-000000000001 — INR 500.00 — manual_upi')).toBeVisible();
   const modified=Buffer.from(pdf);modified[20]^=1;
