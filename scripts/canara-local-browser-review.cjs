@@ -89,19 +89,26 @@ async function main(){
    await c.close();
   }
   const admin=await context(sessions[0]),page=await admin.newPage();
+  page.on('pageerror',error=>console.error('Local QA browser error:',error.message));
+  page.on('console',msg=>{if(msg.type()==='error')console.error('Local QA console:',msg.text());});
   const loaded=await page.goto(base+'/admin/payments',{waitUntil:'domcontentloaded',timeout:90000});
   assert.equal(loaded?.status(),200);
   assert.equal(new URL(page.url()).pathname,'/admin/payments');
   await expect(page.getByRole('heading',{name:'Canara Bank — local synthetic PDF review'})).toBeVisible({timeout:30000});
+  await expect(page.getByLabel('Select synthetic sample PDF')).toBeEnabled({timeout:45000});
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Download synthetic sample PDF'}).click()]);
   assert.equal(download.suggestedFilename(),'canara-synthetic-fixture.pdf');
   const pdf=readFileSync(await download.path());
+  await expect(page.getByLabel('Select synthetic sample PDF')).toBeEnabled({timeout:45000});
   await page.getByLabel('Select synthetic sample PDF').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:pdf});
+  await expect(page.getByRole('button',{name:'Review synthetic PDF'})).toBeEnabled({timeout:15000});
   await page.getByRole('button',{name:'Review synthetic PDF'}).click();
   await expect(page.getByText('Review candidates (not approved payments)')).toBeVisible({timeout:30000});
   await expect(page.getByText('FIXTURE-000000000001 — INR 500.00 — manual_upi')).toBeVisible();
   const modified=Buffer.from(pdf);modified[20]^=1;
+  await expect(page.getByLabel('Select synthetic sample PDF')).toBeEnabled({timeout:45000});
   await page.getByLabel('Select synthetic sample PDF').setInputFiles({name:'modified.pdf',mimeType:'application/pdf',buffer:modified});
+  await expect(page.getByRole('button',{name:'Review synthetic PDF'})).toBeEnabled({timeout:15000});
   await page.getByRole('button',{name:'Review synthetic PDF'}).click();
   await expect(page.getByRole('alert')).toHaveText('Only the provided synthetic fixture is accepted',{timeout:30000});
   assert.equal((await admin.request.post(base+route,{headers:{origin:'https://example.invalid','content-type':'application/pdf'},data:pdf})).status(),403);
