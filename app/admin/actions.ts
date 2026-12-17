@@ -326,8 +326,10 @@ export async function reviewManualWalletPayment(formData: FormData) {
   const decision = text(formData, "decision");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
       !["approve", "reject"].includes(decision)) throw new Error("Invalid payment review request.");
-  if (decision === "approve" && text(formData, "receiptVerified") !== "yes") {
-    throw new Error("Independently verify receipt, destination, amount and transaction ID before approval.");
+  // No trusted receiving-side evidence/atomic claim integration is enabled.
+  // A checkbox or customer-supplied reference is not a settlement authorization.
+  if (decision === "approve") {
+    throw new Error("Payment approval is on hold until trusted receipt settlement is available.");
   }
   const { data: transaction, error: readError } = await adminSupabase
     .from("transactions")
@@ -337,18 +339,12 @@ export async function reviewManualWalletPayment(formData: FormData) {
       !["manual_upi", "manual_bank_transfer", "manual_usdt_trc20"].includes(String(transaction.payment_method))) {
     throw new Error("Pending manual deposit not found. Refresh before reviewing.");
   }
-  const submittedId = String(transaction.provider_payment_id || "").trim();
-  if (decision === "approve" && (!/^[A-Za-z0-9-]{8,80}$/.test(submittedId) || !Number.isFinite(Number(transaction.amount)) || Number(transaction.amount) <= 0)) {
-    throw new Error("Missing or invalid submitted payment reference or amount.");
-  }
-  const evidence = decision === "approve"
-    ? `Admin ${user.id} confirmed independent receipt of INR ${Number(transaction.amount).toFixed(2)} for ${transaction.payment_method}, submitted transaction ${submittedId}, at ${new Date().toISOString()}.`
-    : `Admin ${user.id} rejected manual deposit at ${new Date().toISOString()}.`;
-  // Database RPC locks the pending deposit, checks the reference and credits only once.
+  const evidence = `Admin ${user.id} rejected manual deposit at ${new Date().toISOString()}.`;
+  // Legacy RPC is retained for rejection only, never for credit approval.
   const { error } = await adminSupabase.rpc("admin_review_manual_wallet_payment", {
     p_transaction_id: id,
-    p_decision: decision,
-    p_verified_transaction_id: decision === "approve" ? submittedId : "",
+    p_decision: "reject",
+    p_verified_transaction_id: "",
     p_evidence: evidence,
   });
   if (error) throw new Error("Unable to review deposit: " + error.message);

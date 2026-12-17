@@ -32,11 +32,15 @@ test("transaction ID and review evidence are required", () => {
   assert.match(sql, /admin_review_evidence/);
   assert.match(sql, /admin_reviewed_at/);
 });
-test("admin server action uses privileged atomic RPC after receipt confirmation", () => {
+test("manual wallet approval fails closed before legacy RPC; rejection only", () => {
   assert.match(review, /await requireAdmin\(\)/);
-  assert.match(review, /receiptVerified/);
-  assert.match(review, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
-  assert.doesNotMatch(review, /\.from\("transactions"\)\.update/);
+  const guard=review.indexOf('if (decision === "approve")');
+  const rpc=review.indexOf('adminSupabase.rpc("admin_review_manual_wallet_payment"');
+  assert.ok(guard>=0 && rpc>guard);
+  assert.match(review.slice(guard,rpc),/throw new Error\("Payment approval is on hold/);
+  assert.match(review.slice(rpc),/p_decision: "reject"/);
+  assert.match(review.slice(rpc),/p_verified_transaction_id: ""/);
+  assert.doesNotMatch(review,/receiptVerified|\.from\("transactions"\)\.update/);
 });
 
 
@@ -49,24 +53,28 @@ test("legacy admin order form cannot bypass pending payment verification", () =>
 });
 
 
-test("one-click order approval derives transaction reference from stored submission", () => {
+test("manual order approval cannot mark paid without trusted settlement", () => {
   const route = readFileSync("app/api/admin/orders/[id]/status/route.ts", "utf8");
   const ui = readFileSync("components/admin/AdminPendingPaymentVerification.tsx", "utf8");
-  assert.match(route, /auth\.user\.id/);
-  assert.match(route, /currentOrder\.customer_note/);
-  assert.match(route, /body\?\.receiptVerified !== true/);
-  assert.match(route, /\.eq\("payment_status", currentOrder\.payment_status\)/);
-  assert.doesNotMatch(ui, /setVerifiedTransactionId|setVerificationNote/);
-  assert.match(ui, /disabled=\{busy \|\| !receiptVerified\}/);
+  const guard=route.indexOf('if (awaitingPaymentVerification && status === "processing")');
+  const write=route.indexOf('.update(update)');
+  assert.ok(guard>=0 && write>guard);
+  assert.match(route.slice(guard,write),/status: 503/);
+  assert.doesNotMatch(route,/update\.payment_status = "paid"|receiptVerified|manual-upi-payment-completed/);
+  assert.match(route,/\.eq\("payment_status", currentOrder\.payment_status\)/);
+  assert.match(ui,/Approval unavailable/);
+  assert.doesNotMatch(ui,/fetch\(|receiptVerified/);
 });
 
-test("one-click wallet approval records admin identity and preserves atomic RPC", () => {
-  const ui = readFileSync("app/admin/transactions/page.tsx", "utf8");
-  assert.doesNotMatch(ui, /name="verifiedTransactionId"|name="evidence"/);
-  assert.match(ui, /name="receiptVerified"/);
-  assert.match(review, /user\.id/);
-  assert.match(review, /transaction\.provider_payment_id/);
-  assert.match(review, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
+test("wallet admin screens show hold and offer rejection only", () => {
+  for(const path of ["app/admin/transactions/page.tsx","app/admin/payments/page.tsx"]){
+    const ui=readFileSync(path,"utf8");
+    assert.match(ui,/Approval on hold: trusted receipt settlement required/);
+    assert.doesNotMatch(ui,/name="receiptVerified"|value="approve"/);
+    assert.match(ui,/value="reject"/);
+  }
+  assert.match(review,/user\.id/);
+  assert.match(review,/adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
 });
 
 
@@ -194,7 +202,8 @@ test("legacy payments action delegates to atomic receipt review without fallback
   assert.match(legacy, /await reviewManualWalletPayment\(formData\)/);
   assert.doesNotMatch(legacy, /\.rpc\("admin_review_payment"/);
   const page = readFileSync("app/admin/payments/page.tsx", "utf8");
-  assert.match(page, /name="receiptVerified" value="yes" required/);
+  assert.match(page, /Approval on hold: trusted receipt settlement required/);
+  assert.doesNotMatch(page, /value="approve"/);
 });
 test("admin financial actions fail closed for anonymous, blocked or unavailable accounts", () => {
   const guard = actions.slice(actions.indexOf("async function requireAdmin("), actions.indexOf("function text("));
