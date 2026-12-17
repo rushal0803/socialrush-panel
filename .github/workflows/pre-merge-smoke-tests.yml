@@ -321,6 +321,14 @@ jobs:
           SOCIALRUSH_PROVIDER_SANDBOX: '1'
         run: npx playwright test tests/smoke/unified-ai-routes.spec.ts --workers=1 --retries=0
 
+      - name: Authenticated local Canara PDF browser review (synthetic only)
+        timeout-minutes: 4
+        env:
+          SOCIALRUSH_CANARA_BROWSER_QA: '1'
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+          node scripts/canara-local-browser-review.cjs
+
   wallet-db-integration:
     name: Isolated PostgreSQL wallet approval and replay checks
     runs-on: ubuntu-latest
