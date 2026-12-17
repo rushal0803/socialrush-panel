@@ -40,6 +40,23 @@ jobs:
         run: |
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
           node --test tests/integration/canara-synthetic-pdf-review.test.mjs tests/integration/canara-local-review-handler.test.mjs
+      - name: Canara offline Docker runtime verification (invented PDF only)
+        timeout-minutes: 4
+        env:
+          SOCIALRUSH_CANARA_DOCKER_QA: '1'
+        run: |
+          context=$(mktemp -d)
+          tag="socialrush-canara-test:${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker image rm "$tag" >/dev/null 2>&1 || true; rm -rf "$context"' EXIT
+          cat > "$context/Dockerfile" <<'EOF'
+          FROM ubuntu:24.04
+          RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils && rm -rf /var/lib/apt/lists/*
+          EOF
+          # Explicit CI-only image provisioning; worker itself never pulls images.
+          # Empty context contains no repository files or bank data.
+          docker build --pull --tag "$tag" "$context"
+          export SOCIALRUSH_CANARA_TEST_IMAGE="$(docker image inspect "$tag" --format '{{.Id}}')"
+          node tests/integration/canara-offline-docker-review.test.mjs
       - name: Phase 1 canonical and crawl contract tests
         run: node --test tests/unit/phase1-seo-contract.test.mjs
       - name: Verify PR 624 blog image assets
