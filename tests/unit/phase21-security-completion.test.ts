@@ -15,14 +15,29 @@ test("Phase 21 completion keeps privileged admin RPCs on the server-only service
   assert.match(adminActions, /adminSupabase\.rpc\("admin_credit_reward"/);
   assert.match(adminActions, /adminSupabase\.rpc\("admin_adjust_balance"/);
   assert.match(adminActions, /adminSupabase\.rpc\("admin_set_user_blocked"/);
-  assert.match(adminActions, /adminSupabase\.rpc\("admin_review_payment"/);
-  assert.match(adminActions, /refundOrderToWalletOnce\(adminSupabase,/);
+  // Legacy review must delegate to the guarded service-role action; rejection only until trusted settlement.
+  const legacyReview = adminActions.slice(adminActions.indexOf("export async function reviewPayment("), adminActions.indexOf("export async function setTicketStatus("));
+  const atomicReview = adminActions.slice(adminActions.indexOf("export async function reviewManualWalletPayment("), adminActions.indexOf("export async function updateTransactionStatus("));
+  assert.match(legacyReview, /await reviewManualWalletPayment\(formData\)/);
+  assert.match(atomicReview, /await requireAdmin\(\)/);
+  const approvalGuard=atomicReview.indexOf('if (decision === "approve")');
+  const rpc=atomicReview.indexOf('adminSupabase.rpc("admin_review_manual_wallet_payment"');
+  assert.ok(approvalGuard >= 0 && rpc > approvalGuard);
+  assert.match(atomicReview.slice(approvalGuard,rpc), /throw new Error\("Payment approval is on hold/);
+  assert.match(atomicReview.slice(rpc), /p_decision: "reject"/);
+  assert.match(atomicReview.slice(rpc), /p_verified_transaction_id: ""/);
+  assert.doesNotMatch(atomicReview, /receiptVerified/);
+  assert.match(atomicReview, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
+  assert.doesNotMatch(adminActions, /\.rpc\("admin_review_payment"/);
+  assert.doesNotMatch(adminActions, /refundOrderToWalletOnce\(/);
+  assert.match(adminActions, /Refund reconciliation required\. No order or wallet change was made/);
 
   assert.match(crmActions, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
   assert.match(crmActions, /adminSupabase:createAdminClient\(\)/);
   assert.match(crmActions, /adminSupabase\.rpc\("admin_run_crm_automation"/);
   assert.match(refundRoute, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
-  assert.match(refundRoute, /admin\.rpc\("admin_refund_wallet_payment"/);
+  assert.doesNotMatch(refundRoute, /razorpayRequest|\.rpc\("admin_refund_wallet_payment"/);
+  assert.match(refundRoute, /Refund reconciliation required before provider dispatch/);
   assert.match(orderRoute, /import \{ createAdminClient \} from "@\/lib\/supabase\/admin"/);
   assert.match(orderRoute, /saveInitialCount\(createAdminClient\(\),/);
   assert.doesNotMatch(orderRoute, /saveInitialCount\(supabase,/);

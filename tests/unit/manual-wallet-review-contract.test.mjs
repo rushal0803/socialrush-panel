@@ -32,11 +32,15 @@ test("transaction ID and review evidence are required", () => {
   assert.match(sql, /admin_review_evidence/);
   assert.match(sql, /admin_reviewed_at/);
 });
-test("admin server action uses privileged atomic RPC after receipt confirmation", () => {
+test("manual wallet approval fails closed before legacy RPC; rejection only", () => {
   assert.match(review, /await requireAdmin\(\)/);
-  assert.match(review, /receiptVerified/);
-  assert.match(review, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
-  assert.doesNotMatch(review, /\.from\("transactions"\)\.update/);
+  const guard=review.indexOf('if (decision === "approve")');
+  const rpc=review.indexOf('adminSupabase.rpc("admin_review_manual_wallet_payment"');
+  assert.ok(guard>=0 && rpc>guard);
+  assert.match(review.slice(guard,rpc),/throw new Error\("Payment approval is on hold/);
+  assert.match(review.slice(rpc),/p_decision: "reject"/);
+  assert.match(review.slice(rpc),/p_verified_transaction_id: ""/);
+  assert.doesNotMatch(review,/receiptVerified|\.from\("transactions"\)\.update/);
 });
 
 
@@ -49,24 +53,28 @@ test("legacy admin order form cannot bypass pending payment verification", () =>
 });
 
 
-test("one-click order approval derives transaction reference from stored submission", () => {
+test("manual order approval cannot mark paid without trusted settlement", () => {
   const route = readFileSync("app/api/admin/orders/[id]/status/route.ts", "utf8");
   const ui = readFileSync("components/admin/AdminPendingPaymentVerification.tsx", "utf8");
-  assert.match(route, /auth\.user\.id/);
-  assert.match(route, /currentOrder\.customer_note/);
-  assert.match(route, /body\?\.receiptVerified !== true/);
-  assert.match(route, /\.eq\("payment_status", currentOrder\.payment_status\)/);
-  assert.doesNotMatch(ui, /setVerifiedTransactionId|setVerificationNote/);
-  assert.match(ui, /disabled=\{busy \|\| !receiptVerified\}/);
+  const guard=route.indexOf('if (awaitingPaymentVerification && status === "processing")');
+  const write=route.indexOf('.update(update)');
+  assert.ok(guard>=0 && write>guard);
+  assert.match(route.slice(guard,write),/status: 503/);
+  assert.doesNotMatch(route,/update\.payment_status = "paid"|receiptVerified|manual-upi-payment-completed/);
+  assert.match(route,/\.eq\("payment_status", currentOrder\.payment_status\)/);
+  assert.match(ui,/Approval unavailable/);
+  assert.doesNotMatch(ui,/fetch\(|receiptVerified/);
 });
 
-test("one-click wallet approval records admin identity and preserves atomic RPC", () => {
-  const ui = readFileSync("app/admin/transactions/page.tsx", "utf8");
-  assert.doesNotMatch(ui, /name="verifiedTransactionId"|name="evidence"/);
-  assert.match(ui, /name="receiptVerified"/);
-  assert.match(review, /user\.id/);
-  assert.match(review, /transaction\.provider_payment_id/);
-  assert.match(review, /adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
+test("wallet admin screens show hold and offer rejection only", () => {
+  for(const path of ["app/admin/transactions/page.tsx","app/admin/payments/page.tsx"]){
+    const ui=readFileSync(path,"utf8");
+    assert.match(ui,/Approval on hold: trusted receipt settlement required/);
+    assert.doesNotMatch(ui,/name="receiptVerified"|value="approve"/);
+    assert.match(ui,/value="reject"/);
+  }
+  assert.match(review,/user\.id/);
+  assert.match(review,/adminSupabase\.rpc\("admin_review_manual_wallet_payment"/);
 });
 
 
@@ -187,4 +195,29 @@ test("atomic checkout migration restricts RPC execution to service_role", () => 
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) FROM PUBLIC, anon, authenticated;/);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.submit_manual_payment_order_atomic\([^)]+\) TO service_role;/);
   assert.match(sql, /IF coalesce\(auth\.jwt\(\)->>'role',''\) <> 'service_role' THEN/);
+});
+
+test("legacy payments action delegates to atomic receipt review without fallback", () => {
+  const legacy = actions.slice(actions.indexOf("export async function reviewPayment("), actions.indexOf("export async function setTicketStatus("));
+  assert.match(legacy, /await reviewManualWalletPayment\(formData\)/);
+  assert.doesNotMatch(legacy, /\.rpc\("admin_review_payment"/);
+  const page = readFileSync("app/admin/payments/page.tsx", "utf8");
+  assert.match(page, /Approval on hold: trusted receipt settlement required/);
+  assert.doesNotMatch(page, /value="approve"/);
+});
+test("admin financial actions fail closed for anonymous, blocked or unavailable accounts", () => {
+  const guard = actions.slice(actions.indexOf("async function requireAdmin("), actions.indexOf("function text("));
+  assert.match(guard, /authError \|\| !user \|\| user\.is_anonymous !== false/);
+  assert.match(guard, /profileError \|\| profile\?\.role !== "admin" \|\| profile\.is_blocked !== false/);
+  assert.ok(guard.indexOf("profile.is_blocked !== false") < guard.indexOf("createAdminClient()"));
+  const route = readFileSync("app/api/orders/manual-upi/route.ts", "utf8");
+  assert.match(route, /authError \|\| !user \|\| user\.is_anonymous !== false/);
+});
+test("reward review rejects invalid decisions and protects terminal ledger state", () => {
+  const reward = actions.slice(actions.indexOf("export async function reviewReward("), actions.indexOf("export async function moderateReview("));
+  assert.ok(reward.includes('!["credit", "reject"].includes(decision)'));
+  assert.ok(reward.includes('.in("status", ["pending", "approved"]).is("transaction_id", null)'));
+  assert.ok(reward.includes('if (error || !data) throw new Error'));
+  const page = readFileSync("app/admin/rewards/page.tsx", "utf8");
+  assert.equal(page.split('disabled={!["pending","approved"].includes(e.status)}').length - 1, 2);
 });

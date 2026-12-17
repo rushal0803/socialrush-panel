@@ -46,12 +46,14 @@ for (const width of [320, 390, 768, 1440]) {
 for (const width of [390, 1440]) {
   test(`Q4 Phase 2 subscriber guide price-neutral SSR at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const response = await page.goto("/blog/youtube-subscribers-price-in-india", { waitUntil: "networkidle" });
+    // SSR and visible article readiness, not unrelated background requests, are the test contract.
+    const response = await page.goto("/blog/youtube-subscribers-price-in-india", { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
     const html = await response!.text();
     expect(html).toContain("No unverified current price is published here.");
     await expect(page.locator("h1")).toBeVisible();
-    expect(await page.locator("#article-body").innerText()).not.toMatch(/₹[\d,]+/);
+    await expect(page.locator("#article-body")).toBeVisible();
+    await expect(page.locator("#article-body")).not.toContainText(/₹[\d,]+/);
     const faqs = await page.locator('script[type="application/ld+json"]').allTextContents();
     for (const block of faqs) {
       const schema = JSON.parse(block);

@@ -1,22 +1,30 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
-import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
 import { recordTrustedEvent } from "@/lib/analytics/server";
 import { orderNotificationEvents } from "@/lib/orders/notification-policy";
 import { enqueueOrderNotice } from "@/lib/orders/notification-outbox";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
+import { atomicWalletRefund } from "@/lib/admin/atomic-wallet-refund.mjs";
+import { isUuid, requireSameOrigin, requireJson } from "@/lib/security/request";
 
 const statuses = new Set([
   "pending", "processing", "in_progress", "partial", "completed", "cancelled",
   "refunded", "failed", "refill_requested", "refilling",
 ]);
 
-export async function POST(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
   const auth = await requireAdminApi();
   if ("response" in auth) return auth.response;
-  const body = (await request.json().catch(() => null)) as { status?: string; note?: string; receiptVerified?: boolean; verifiedTransactionId?: string } | null;
+  const originError = requireSameOrigin(request); if (originError) return originError;
+  const jsonError = requireJson(request); if (jsonError) return jsonError;
+  if (!isUuid(params.id)) return NextResponse.json({ error: "Invalid order ID" }, { status: 422 });
+  const admin = createAdminClient();
+  const financialAuth = await verifyFinancialAdminSession(auth.supabase, admin, auth.user.id);
+  if (!financialAuth.ok) return NextResponse.json({ error: "Financial authorization unavailable" }, { status: financialAuth.status });
+  const body = (await request.json().catch(() => null)) as { status?: string; note?: string } | null;
   const status = String(body?.status ?? "").toLowerCase();
   if (!statuses.has(status)) return NextResponse.json({ error: "Unsupported order status" }, { status: 422 });
 
@@ -34,19 +42,27 @@ export async function POST(request: Request, { params: paramsPromise }: { params
   }
 
   if (awaitingPaymentVerification && status === "processing") {
-    const submittedId = String(currentOrder.customer_note || "").match(/UTR:\s*([A-Za-z0-9-]{8,80})\./i)?.[1];
-    if (body?.receiptVerified !== true || !submittedId || !Number.isFinite(Number(currentOrder.charge)) || Number(currentOrder.charge) <= 0) {
-      return NextResponse.json({ error: "Confirm the actual incoming payment and ensure a valid submitted transaction ID and amount exist." }, { status: 422 });
-    }
+    return NextResponse.json({ error: "Payment approval is on hold until trusted receipt settlement is available." }, { status: 503 });
   }
 
+  // Explicit refund command only; atomic RPC owns balance, ledger and status.
+  if (status === "refunded" && currentOrder.payment_status === "paid" &&
+      ["pending", "refunded"].includes(currentOrder.status)) {
+    const result = await atomicWalletRefund({ adminClient: admin, authorization: financialAuth, orderId: params.id });
+    if (!result.ok) return NextResponse.json({ error: "Refund reconciliation required. Refresh order and contact support; do not manually credit the wallet." }, { status: result.status });
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${params.id}`);
+    revalidatePath("/dashboard/orders");
+    revalidatePath("/dashboard/wallet");
+    return NextResponse.json({ data: { id: params.id, status: "refunded" }, refund: result.refund });
+  }
+  if (currentOrder.status === "refunded") return NextResponse.json({ error: "Refunded orders cannot be reopened." }, { status: 409 });
+  if (["cancelled", "refunded"].includes(status) &&
+      (currentOrder.payment_status !== "failed" || status === "refunded")) {
+    return NextResponse.json({ error: "Refund reconciliation required. No order or wallet change was made." }, { status: 409 });
+  }
   const update: Record<string, string | null> = { status };
-  if (awaitingPaymentVerification && status === "processing") {
-    update.payment_status = "paid";
-    const submittedId = String(currentOrder.customer_note || "").match(/UTR:\s*([A-Za-z0-9-]{8,80})\./i)?.[1];
-    const verifiedNote = `Manual receipt confirmed by admin ${auth.user.id} at ${new Date().toISOString()}. Customer-submitted transaction ID: ${submittedId}. Amount: INR ${Number(currentOrder.charge).toFixed(2)}. Admin attested to independent verification of incoming funds, destination and transaction ID.`;
-    update.admin_note = `${verifiedNote}${currentOrder.admin_note ? ` Previous note: ${currentOrder.admin_note}` : ""}`.slice(0, 2000);
-  } else if (awaitingPaymentVerification && status === "failed") {
+  if (awaitingPaymentVerification && status === "failed") {
     update.payment_status = "failed";
     const failedNote = `Manual payment verification failed by admin on ${new Date().toISOString()}.`;
     update.admin_note = body?.note !== undefined
@@ -60,27 +76,7 @@ export async function POST(request: Request, { params: paramsPromise }: { params
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   if (!data) return NextResponse.json({ error: "Order changed during review. Refresh and try again." }, { status: 409 });
 
-  const paymentVerified = awaitingPaymentVerification && status === "processing";
-  if (paymentVerified) {
-    try {
-      await recordTrustedEvent({
-        eventName: "payment_completed",
-        customerId: currentOrder.user_id,
-        pagePath: `/admin/orders/${params.id}`,
-        eventId: `manual-upi-payment-completed:${params.id}`,
-        metadata: {
-          method: "manual_upi",
-          currency: "INR",
-          value: Number(currentOrder.charge),
-          order_id: params.id,
-          payment_status: "paid",
-          source: "admin_verification",
-        },
-      });
-    } catch (analyticsError) {
-      console.error("[MANUAL_UPI_PAYMENT_COMPLETED_ANALYTICS_ERROR]", analyticsError);
-    }
-  }
+  const paymentVerified = false; // No manual approval until atomic trusted settlement is available.
 
   const paymentFailed = awaitingPaymentVerification && status === "failed";
   if (paymentFailed) {
@@ -104,27 +100,7 @@ export async function POST(request: Request, { params: paramsPromise }: { params
     }
   }
 
-  let refund: Awaited<ReturnType<typeof refundOrderToWalletOnce>> | null = null;
-  if (
-    (status === "cancelled" || status === "refunded") &&
-    currentOrder.payment_status === "paid" &&
-    currentOrder.status !== "cancelled" &&
-    currentOrder.status !== "refunded"
-  ) {
-    try {
-      refund = await refundOrderToWalletOnce(auth.supabase, currentOrder, "Refund for cancelled order");
-    } catch (refundError) {
-      return NextResponse.json(
-        {
-          error:
-            refundError instanceof Error
-              ? `Order status updated, but wallet refund failed: ${refundError.message}`
-              : "Order status updated, but wallet refund failed.",
-        },
-        { status: 500 },
-      );
-    }
-  }
+  const refund = null; // No implicit refund; atomic settlement is a separate release gate.
 
   // Best-effort enqueue after the order update and refund handling. Email delivery remains gated.
   if (process.env.ORDER_NOTIFICATIONS_ENABLED === "true") {
