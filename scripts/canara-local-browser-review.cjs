@@ -117,8 +117,14 @@ async function main(){
   await expect(page.getByLabel('Select synthetic sample PDF')).toBeEnabled({timeout:45000});
   await page.getByLabel('Select synthetic sample PDF').setInputFiles({name:'modified.pdf',mimeType:'application/pdf',buffer:modified});
   await expect(page.getByRole('button',{name:'Review synthetic PDF'})).toBeEnabled({timeout:15000});
-  await page.getByRole('button',{name:'Review synthetic PDF'}).click();
-  await expect(page.getByRole('alert')).toHaveText('Only the provided synthetic fixture is accepted',{timeout:30000});
+  const [modifiedResponse]=await Promise.all([
+   page.waitForResponse(r=>new URL(r.url()).pathname===route&&r.request().method()==='POST'),
+   page.getByRole('button',{name:'Review synthetic PDF'}).click()
+  ]);
+  assert.equal(modifiedResponse.status(),422);
+  const panel=page.getByRole('region',{name:'Canara Bank — local synthetic PDF review'});
+  await expect(panel.getByRole('alert')).toHaveText('Only the provided synthetic fixture is accepted',{timeout:30000});
+  await expect(panel.getByText('Review candidates (not approved payments)')).toHaveCount(0);
   assert.equal((await admin.request.post(base+route,{headers:{origin:'https://example.invalid','content-type':'application/pdf'},data:pdf})).status(),403);
   assert.equal(writes,0,'No auth/database write calls permitted');
   await admin.close();

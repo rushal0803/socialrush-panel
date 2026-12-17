@@ -21,8 +21,8 @@ export default function CanaraSyntheticReview() {
     } catch { setError("Synthetic review unavailable"); }
     finally { setBusy(false); }
   }
-  return <section className="panel-card mt-5 p-5 space-y-3">
-    <h2 className="text-base font-bold">Canara Bank — local synthetic PDF review</h2>
+  return <section aria-labelledby="canara-synthetic-review-heading" className="panel-card mt-5 p-5 space-y-3">
+    <h2 id="canara-synthetic-review-heading" className="text-base font-bold">Canara Bank — local synthetic PDF review</h2>
     <p className="text-xs">QA only. Download the dummy PDF below and select that exact file. Do not upload a real bank statement. No payment approval, storage or wallet credit.</p>
     <a className="inline-block text-sm underline" href="/api/admin/bank-receipt-review" download>Download synthetic sample PDF</a>
     <label className="block text-xs">Select synthetic sample PDF
