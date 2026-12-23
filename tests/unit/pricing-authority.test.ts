@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { SERVICE_PRICES, calculateServiceTotal } from "../../lib/service-pricing.ts";
+import { getServiceById } from "../../lib/smm-service-catalog.ts";
+import { searchDemandPriceGuideArticles } from "../../components/marketing/blog/searchDemandPriceGuides.ts";
 import { articleSlugs } from "../../components/marketing/blog/blogData.ts";
 import {
   buildPricingAuthorityEntries,
@@ -53,4 +56,27 @@ test("pricing page exposes the authority hub and structured item list", () => {
   assert.match(source, /<PricingAuthorityHub serviceCatalog=\{serviceCatalog\}/);
   assert.match(source, /"@type": "ItemList"/);
   assert.match(source, /monthly social media management pricing/i);
+});
+
+
+test("December 23 service rate changes propagate to catalog, calculators, SEO guide and live checkout", () => {
+  for (const [code, rate] of [["youtube-views", 499], ["x-followers", 3999]] as const) {
+    assert.equal(SERVICE_PRICES[code], rate);
+    assert.equal(getServiceById(code)?.pricePer1000, rate);
+    for (const quantity of [100, 1000, 5000, 10000]) {
+      assert.equal(calculateServiceTotal(code, quantity), quantity * rate / 1000);
+    }
+  }
+  assert.equal(SERVICE_PRICES["twitter-crypto-followers"], 4999);
+  const guide = searchDemandPriceGuideArticles.find((article) => article.slug === "twitter-followers-price-in-india");
+  assert.match(guide?.intro ?? "", /₹3,999/);
+  assert.match(guide?.intro ?? "", /₹19,995/);
+  assert.match(guide?.intro ?? "", /₹39,990/);
+  const checkout = readFileSync("app/api/checkout/intent/route.ts", "utf8");
+  const liveCodes = checkout.match(/const liveCatalogServiceCodes = new Set<ServiceCode>\(\[([^\]]+)\]\)/)?.[1] ?? "";
+  assert.match(liveCodes, /"youtube-views"/);
+  assert.match(liveCodes, /"x-followers"/);
+  assert.match(checkout, /requestedQuantity \* Number\(matchedService\.rate\)/);
+  const order = readFileSync("app/dashboard/new-order/page.tsx", "utf8");
+  assert.match(order, /const clientLiveServiceDefinitions = \[\s*\{ code: "youtube-views"/);
 });
