@@ -68,6 +68,7 @@ const protectedLiveServiceDefinitions = [
   { code: "facebook-group-members", name: "Facebook Group Members", platform: "facebook", description: "Grow your Facebook community with group member packages, transparent pricing, and dashboard order tracking." },
 ] as const satisfies ReadonlyArray<Pick<SmmService, "code" | "name" | "platform" | "description">>;
 const clientLiveServiceDefinitions = [
+  { code: "youtube-views", name: "YouTube Views", platform: "youtube", description: "Compare YouTube view campaigns for public videos with transparent package options.", fallbackInstruction: "Use public video URL and keep video public." },
   { code: "instagram-followers", name: "Instagram Real Followers", platform: "instagram", description: "Compare Instagram follower campaigns with clear pricing, delivery estimates and eligible refill support.", fallbackInstruction: "Use a public Instagram profile URL." },
   { code: "instagram-saves", name: "Instagram Saves", platform: "instagram", description: "Strengthen post and Reel engagement signals with Instagram save activity.", fallbackInstruction: "Use a public Instagram post or reel URL." },
   { code: "instagram-shares", name: "Instagram Shares", platform: "instagram", description: "Expand post and Reel engagement with Instagram share activity.", fallbackInstruction: "Use a public Instagram post or reel URL." },

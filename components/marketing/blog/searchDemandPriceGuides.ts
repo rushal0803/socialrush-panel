@@ -175,7 +175,7 @@ function buildGuide(config: GuideConfig): BlogArticle {
     imageAlt: config.imageAlt,
     author: "SocialRUSH Editorial Team",
     publishedAt: "2026-09-27",
-    updatedAt: "2026-09-27",
+    updatedAt: config.serviceCode === "x-followers" ? "2026-12-23" : "2026-09-27",
     expandWithEditorialProfile: false,
     intro:
       `If you are comparing ${config.displayName.toLowerCase()} prices in India, start with the current per-1,000 rate and then check what the service actually includes. SocialRUSH's current catalog reference is ${money(rate ?? 0)} per 1,000 ${config.unit}. At that rate, 1K is ${money(oneK.total)}, 5K is ${money(fiveK.total)} and 10K is ${money(tenK.total)} as a planning calculation. These figures are useful for budgeting, but the live order flow remains authoritative for the exact payable total, current availability, delivery and refill terms before payment.`,
