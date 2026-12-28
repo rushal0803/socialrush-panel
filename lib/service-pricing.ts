@@ -24,7 +24,7 @@ export const SERVICE_PRICES = {
   // This service is intentionally priced only from its active Supabase row.
   "facebook-group-members": 0,
   "linkedin-followers": 3999,
-  "linkedin-likes": 2499,
+  "linkedin-likes": 3999,
   "linkedin-usa-connections": 9999,
   "linkedin-usa-post-likes": 4999,
   "linkedin-usa-endorsements": 17999,

@@ -80,3 +80,18 @@ test("December 23 service rate changes propagate to catalog, calculators, SEO gu
   const order = readFileSync("app/dashboard/new-order/page.tsx", "utf8");
   assert.match(order, /const clientLiveServiceDefinitions = \[\s*\{ code: "youtube-views"/);
 });
+
+
+test("LinkedIn Likes uses INR 3999 per 1K and live checkout rates without changing USA Post Likes", () => {
+  assert.equal(SERVICE_PRICES["linkedin-likes"], 3999);
+  assert.equal(getServiceById("linkedin-likes")?.pricePer1000, 3999);
+  for (const [quantity, total] of [[100, 399.9], [1000, 3999], [5000, 19995], [10000, 39990]]) {
+    assert.equal(calculateServiceTotal("linkedin-likes", quantity), total);
+  }
+  assert.equal(SERVICE_PRICES["linkedin-usa-post-likes"], 4999);
+  const checkout = readFileSync("app/api/checkout/intent/route.ts", "utf8");
+  const liveCodes = checkout.match(/const liveCatalogServiceCodes = new Set<ServiceCode>\(\[([^\]]+)\]\)/)?.[1] ?? "";
+  assert.match(liveCodes, /"linkedin-likes"/);
+  const order = readFileSync("app/dashboard/new-order/page.tsx", "utf8");
+  assert.match(order, /code: "linkedin-likes", name: "LinkedIn Likes", platform: "linkedin"/);
+});
