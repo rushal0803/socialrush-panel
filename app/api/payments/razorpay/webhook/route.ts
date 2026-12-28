@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyHmac } from "@/lib/payments/razorpay";
 import { recordTrustedEvent } from "@/lib/analytics/server";
+import { checkCapturedWalletPayment } from "@/lib/payments/captured-wallet-policy.mjs";
 
 type WebhookPayload = {
   event?: string;
@@ -28,11 +29,12 @@ export async function POST(request: NextRequest) {
   if (event.event === "payment.captured") {
     const payment = event.payload?.payment?.entity;
     if (payment?.order_id && payment.id) {
-      const { data: checkoutPayment } = await admin
+      const { data: checkoutPayment, error: lookupError } = await admin
         .from("checkout_intent_payments")
         .select("id, amount_paise, currency, user_id")
         .eq("provider_order_id", payment.order_id)
         .maybeSingle();
+      if (lookupError) return NextResponse.json({ error: "Payment lookup unavailable" }, { status: 503 });
       if (checkoutPayment) {
         if (
           payment.amount !== Number(checkoutPayment.amount_paise) ||
@@ -49,6 +51,15 @@ export async function POST(request: NextRequest) {
         await recordTrustedEvent({ eventName: "payment_completed", customerId: checkoutPayment.user_id, pagePath: "/dashboard/new-order", eventId: `payment:${payment.id}`, metadata: { method: "razorpay", amount_minor: Number(checkoutPayment.amount_paise), currency: "INR", checkout_intent_id: checkoutPayment.id } });
         return NextResponse.json({ received: true });
       }
+      const { data: walletPayment, error: walletLookupError } = await admin.from("transactions")
+        .select("type,payment_method,status,amount,provider_order_id,provider_payment_id")
+        .eq("provider_order_id", payment.order_id)
+        .maybeSingle();
+      if (walletLookupError) return NextResponse.json({ error: "Wallet payment lookup unavailable" }, { status: 503 });
+      if (!walletPayment || !checkCapturedWalletPayment(payment, walletPayment)) {
+        return NextResponse.json({ error: "Wallet payment details mismatch" }, { status: 409 });
+      }
+      if (walletPayment.status === "completed") return NextResponse.json({ received: true });
       const { error } = await admin.rpc("credit_wallet_payment_system", {
         p_provider_order_id: payment.order_id,
         p_provider_payment_id: payment.id,

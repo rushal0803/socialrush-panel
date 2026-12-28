@@ -4,22 +4,43 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
+import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
 
 async function requireAdmin() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  if (profile?.role !== "admin") redirect("/dashboard");
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user || user.is_anonymous !== false) redirect("/login");
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role,is_blocked").eq("id", user.id).single();
+  if (profileError || profile?.role !== "admin" || profile.is_blocked !== false) redirect("/dashboard");
   return { supabase, user, adminSupabase: createAdminClient() };
 }
 
 function text(formData: FormData, name: string) { return String(formData.get(name) || "").trim(); }
 function number(formData: FormData, name: string) { return Number(formData.get(name)); }
 
-export async function updateRewardRules(formData: FormData) { const {supabase,user}=await requireAdmin();const {error}=await supabase.from("reward_programme_rules").update({enabled:text(formData,"enabled")==="true",manual_approval:text(formData,"manual_approval")==="true",minimum_order_amount:number(formData,"minimum_order_amount"),referrer_reward:number(formData,"referrer_reward"),new_customer_reward:number(formData,"new_customer_reward"),referral_expiry_days:number(formData,"referral_expiry_days"),loyalty_spend_threshold:number(formData,"loyalty_spend_threshold")||null,loyalty_reward:number(formData,"loyalty_reward")||null,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",true);if(error)throw new Error(error.message);revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards") }
-export async function reviewReward(formData: FormData){const{supabase,adminSupabase}=await requireAdmin();const id=text(formData,"id"),decision=text(formData,"decision");if(decision==="credit"){const{error}=await adminSupabase.rpc("admin_credit_reward",{p_event:id});if(error)throw new Error(error.message)}else{await supabase.from("customer_reward_events").update({status:"rejected",internal_note:text(formData,"note"),updated_at:new Date().toISOString()}).eq("id",id)}revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards")}
+export async function updateRewardRules(formData: FormData) { const { supabase, user, adminSupabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  const {error}=await supabase.from("reward_programme_rules").update({enabled:text(formData,"enabled")==="true",manual_approval:text(formData,"manual_approval")==="true",minimum_order_amount:number(formData,"minimum_order_amount"),referrer_reward:number(formData,"referrer_reward"),new_customer_reward:number(formData,"new_customer_reward"),referral_expiry_days:number(formData,"referral_expiry_days"),loyalty_spend_threshold:number(formData,"loyalty_spend_threshold")||null,loyalty_reward:number(formData,"loyalty_reward")||null,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",true);if(error)throw new Error(error.message);revalidatePath("/admin/rewards");revalidatePath("/dashboard/rewards") }
+export async function reviewReward(formData: FormData) {
+  const { supabase, adminSupabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
+  const id = text(formData, "id"), decision = text(formData, "decision");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+      !["credit", "reject"].includes(decision)) throw new Error("Invalid reward review request.");
+  if (decision === "credit") {
+    const { error } = await adminSupabase.rpc("admin_credit_reward", { p_event: id });
+    if (error) throw new Error("Unable to credit reward.");
+  } else {
+    const { data, error } = await supabase.from("customer_reward_events")
+      .update({ status: "rejected", internal_note: text(formData, "note"), updated_at: new Date().toISOString() })
+      .eq("id", id).in("status", ["pending", "approved"]).is("transaction_id", null)
+      .select("id").maybeSingle();
+    if (error || !data) throw new Error("Reward is no longer eligible for rejection.");
+  }
+  revalidatePath("/admin/rewards");
+  revalidatePath("/dashboard/rewards");
+}
 
 export async function moderateReview(formData: FormData) {
   const { supabase, user } = await requireAdmin(); const id=text(formData,"id"); const status=text(formData,"status");
@@ -134,7 +155,9 @@ export async function deleteCategory(formData: FormData) {
 }
 
 export async function updateOrder(formData: FormData) {
-  const { supabase, adminSupabase } = await requireAdmin();
+  const { supabase, adminSupabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
 
   const orderId = text(formData, "id");
   const nextStatus = text(formData, "status");
@@ -160,7 +183,14 @@ export async function updateOrder(formData: FormData) {
     throw new Error("Verify the incoming payment through the dedicated approval workflow before fulfillment.");
   }
 
-  await supabase
+  // Legacy balance + ledger writes were not atomic. Paid/unknown cancellations
+  // require the separately reviewed refund workflow before changing order state.
+  if (currentOrder.status === "refunded" && nextStatus !== "refunded") throw new Error("Refunded orders cannot be reopened.");
+  if (["cancelled", "refunded"].includes(nextStatus) &&
+      (currentOrder.payment_status !== "failed" || nextStatus === "refunded")) {
+    throw new Error("Refund reconciliation required. No order or wallet change was made.");
+  }
+  const { data: savedOrder, error: saveError } = await supabase
     .from("orders")
     .update({
       status: nextStatus,
@@ -169,26 +199,34 @@ export async function updateOrder(formData: FormData) {
       start_count: Number.isFinite(startCount) ? Math.max(0, startCount) : 0,
       remains: Number.isFinite(remains) ? Math.max(0, remains) : 0,
     })
-    .eq("id", orderId);
-
-  const refundStatuses = new Set(["cancelled", "refunded"]);
-  const shouldRefund = refundStatuses.has(nextStatus) && !refundStatuses.has(currentOrder.status);
-
-  if (shouldRefund) {
-    await refundOrderToWalletOnce(adminSupabase, currentOrder);
-  }
+    .eq("id", orderId)
+    .eq("status", currentOrder.status)
+    .eq("payment_status", currentOrder.payment_status)
+    .select("id").maybeSingle();
+  if (saveError || !savedOrder) throw new Error("Order changed or could not be updated.");
 
   revalidatePath("/admin/orders"); revalidatePath("/admin");
 }
 
 export async function adjustBalance(formData: FormData) {
-  const { adminSupabase } = await requireAdmin();
-  await adminSupabase.rpc("admin_adjust_balance", { p_user_id: text(formData, "user_id"), p_amount: number(formData, "amount"), p_operation: text(formData, "operation") });
+  const { adminSupabase, supabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
+  const targetId = text(formData, "user_id"), amount = number(formData, "amount"), operation = text(formData, "operation");
+  if (targetId === user.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId) ||
+      !Number.isFinite(amount) || amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100)) ||
+      Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-7 || !["add", "deduct"].includes(operation)) {
+    throw new Error("Invalid balance adjustment.");
+  }
+  const { error } = await adminSupabase.rpc("admin_adjust_balance", { p_user_id: targetId, p_amount: amount, p_operation: operation });
+  if (error) throw new Error("Balance adjustment failed.");
   revalidatePath("/admin/users"); revalidatePath("/admin/transactions"); revalidatePath("/admin");
 }
 
 export async function changeUserRole(formData: FormData) {
-  const { supabase, user } = await requireAdmin();
+  const { supabase, user, adminSupabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const userId = text(formData, "user_id");
   if (userId === user.id && text(formData, "role") !== "admin") return;
   await supabase.from("profiles").update({ role: text(formData, "role") }).eq("id", userId);
@@ -196,7 +234,9 @@ export async function changeUserRole(formData: FormData) {
 }
 
 export async function setUserBlocked(formData: FormData) {
-  const { adminSupabase } = await requireAdmin();
+  const { adminSupabase, supabase, user } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   await adminSupabase.rpc("admin_set_user_blocked", {
     p_user_id: text(formData, "user_id"),
     p_blocked: text(formData, "blocked") === "true",
@@ -236,11 +276,8 @@ export async function deletePackage(formData: FormData) {
 }
 
 export async function reviewPayment(formData: FormData) {
-  const { adminSupabase } = await requireAdmin();
-  await adminSupabase.rpc("admin_review_payment", {
-    p_transaction_id: text(formData, "id"),
-    p_decision: text(formData, "decision"),
-  });
+  // Do not allow the legacy payment screen to bypass atomic receipt review.
+  await reviewManualWalletPayment(formData);
   revalidatePath("/admin/payments");
   revalidatePath("/admin/users");
   revalidatePath("/admin");
@@ -282,13 +319,17 @@ export async function updateWebsiteSettings(formData: FormData) {
 
 
 export async function reviewManualWalletPayment(formData: FormData) {
-  const { adminSupabase, user } = await requireAdmin();
+  const { adminSupabase, user, supabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const id = text(formData, "id");
   const decision = text(formData, "decision");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
       !["approve", "reject"].includes(decision)) throw new Error("Invalid payment review request.");
-  if (decision === "approve" && text(formData, "receiptVerified") !== "yes") {
-    throw new Error("Independently verify receipt, destination, amount and transaction ID before approval.");
+  // No trusted receiving-side evidence/atomic claim integration is enabled.
+  // A checkbox or customer-supplied reference is not a settlement authorization.
+  if (decision === "approve") {
+    throw new Error("Payment approval is on hold until trusted receipt settlement is available.");
   }
   const { data: transaction, error: readError } = await adminSupabase
     .from("transactions")
@@ -298,18 +339,12 @@ export async function reviewManualWalletPayment(formData: FormData) {
       !["manual_upi", "manual_bank_transfer", "manual_usdt_trc20"].includes(String(transaction.payment_method))) {
     throw new Error("Pending manual deposit not found. Refresh before reviewing.");
   }
-  const submittedId = String(transaction.provider_payment_id || "").trim();
-  if (decision === "approve" && (!/^[A-Za-z0-9-]{8,80}$/.test(submittedId) || !Number.isFinite(Number(transaction.amount)) || Number(transaction.amount) <= 0)) {
-    throw new Error("Missing or invalid submitted payment reference or amount.");
-  }
-  const evidence = decision === "approve"
-    ? `Admin ${user.id} confirmed independent receipt of INR ${Number(transaction.amount).toFixed(2)} for ${transaction.payment_method}, submitted transaction ${submittedId}, at ${new Date().toISOString()}.`
-    : `Admin ${user.id} rejected manual deposit at ${new Date().toISOString()}.`;
-  // Database RPC locks the pending deposit, checks the reference and credits only once.
+  const evidence = `Admin ${user.id} rejected manual deposit at ${new Date().toISOString()}.`;
+  // Legacy RPC is retained for rejection only, never for credit approval.
   const { error } = await adminSupabase.rpc("admin_review_manual_wallet_payment", {
     p_transaction_id: id,
-    p_decision: decision,
-    p_verified_transaction_id: decision === "approve" ? submittedId : "",
+    p_decision: "reject",
+    p_verified_transaction_id: "",
     p_evidence: evidence,
   });
   if (error) throw new Error("Unable to review deposit: " + error.message);
@@ -318,7 +353,9 @@ export async function reviewManualWalletPayment(formData: FormData) {
 }
 
 export async function updateTransactionStatus(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, user, adminSupabase } = await requireAdmin();
+  if ((await verifyFinancialAdminSession(supabase, adminSupabase, user.id)).ok !== true) throw new Error("Financial authorization unavailable. Sign in again or contact support.");
+  
   const id = text(formData, "id");
   const status = text(formData, "status");
   if (!["pending", "completed", "failed", "cancelled"].includes(status)) throw new Error("Invalid transaction status.");

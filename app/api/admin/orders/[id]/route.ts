@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
-import { refundOrderToWalletOnce } from "@/lib/admin/refund-order";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyFinancialAdminSession } from "@/lib/security/financial-session";
+import { isUuid, requireJson, requireSameOrigin } from "@/lib/security/request";
 
 const allowedStatuses = new Set([
   "pending", "processing", "in_progress", "partial", "completed", "cancelled",
@@ -45,6 +47,11 @@ export async function PATCH(request: NextRequest, { params: paramsPromise }: { p
   const params = await paramsPromise;
   const auth = await requireAdminApi();
   if ("response" in auth) return auth.response;
+  const originError = requireSameOrigin(request); if (originError) return originError;
+  const jsonError = requireJson(request); if (jsonError) return jsonError;
+  if (!isUuid(params.id)) return NextResponse.json({ error: "Invalid order ID" }, { status: 422 });
+  const financialAuth = await verifyFinancialAdminSession(auth.supabase, createAdminClient(), auth.user.id);
+  if (!financialAuth.ok) return NextResponse.json({ error: "Financial authorization unavailable" }, { status: financialAuth.status });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
 
@@ -65,6 +72,14 @@ export async function PATCH(request: NextRequest, { params: paramsPromise }: { p
 
   if (currentOrder.payment_status === "verification_pending" && update.status !== undefined && !["pending", "cancelled", "failed"].includes(String(update.status))) {
     return NextResponse.json({ error: "Payment is awaiting verification. Use the dedicated payment approval workflow before fulfillment." }, { status: 409 });
+  }
+
+  if (currentOrder.status === "refunded" && update.status !== undefined && update.status !== "refunded") {
+    return NextResponse.json({ error: "Refunded orders cannot be reopened." }, { status: 409 });
+  }
+  if (["cancelled", "refunded"].includes(String(update.status)) &&
+      (currentOrder.payment_status !== "failed" || update.status === "refunded")) {
+    return NextResponse.json({ error: "Refund reconciliation required. No order or wallet change was made." }, { status: 409 });
   }
 
   for (const key of ["starting_count", "current_count", "partial_quantity_delivered", "remaining_count"] as const) {
@@ -102,30 +117,11 @@ export async function PATCH(request: NextRequest, { params: paramsPromise }: { p
 
   if (!Object.keys(update).length) return NextResponse.json({ error: "No supported fields supplied" }, { status: 422 });
 
-  const { data, error } = await auth.supabase.from("orders").update(update).eq("id", params.id).select("*").maybeSingle();
+  const { data, error } = await auth.supabase.from("orders").update(update).eq("id", params.id).eq("status", currentOrder.status).eq("payment_status", currentOrder.payment_status).select("*").maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  if (!data) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  if (!data) return NextResponse.json({ error: "Order changed during review. Refresh and try again." }, { status: 409 });
 
-  let refund: Awaited<ReturnType<typeof refundOrderToWalletOnce>> | null = null;
-  if (
-    (update.status === "cancelled" || update.status === "refunded") &&
-    currentOrder.status !== "cancelled" &&
-    currentOrder.status !== "refunded"
-  ) {
-    try {
-      refund = await refundOrderToWalletOnce(auth.supabase, currentOrder, "Refund for cancelled order");
-    } catch (refundError) {
-      return NextResponse.json(
-        {
-          error:
-            refundError instanceof Error
-              ? `Order status updated, but wallet refund failed: ${refundError.message}`
-              : "Order status updated, but wallet refund failed.",
-        },
-        { status: 500 },
-      );
-    }
-  }
+  const refund = null; // Atomic reconciliation is a separate release gate.
 
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${params.id}`);
