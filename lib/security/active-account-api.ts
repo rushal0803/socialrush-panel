@@ -20,7 +20,7 @@ export async function requireActiveAccountApi(
   if (error) {
     return NextResponse.json({ error: "Unable to verify account access." }, { status: 503 });
   }
-  if (!profile || profile.is_blocked) {
+  if (!profile || profile.is_blocked !== false) {
     return NextResponse.json({ error: "Account access restricted." }, { status: 403 });
   }
   return null;

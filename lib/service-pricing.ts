@@ -11,7 +11,7 @@ export const SERVICE_PRICES = {
   "instagram-shares": 199,
   "youtube-subscribers": 6999,
   "youtube-likes": 499,
-  "youtube-views": 249,
+  "youtube-views": 499,
   // This code is intentionally not a public price. YouTube Comments is
   // enabled and priced only from its active Supabase row.
   "youtube-comments": 0,
@@ -24,7 +24,7 @@ export const SERVICE_PRICES = {
   // This service is intentionally priced only from its active Supabase row.
   "facebook-group-members": 0,
   "linkedin-followers": 3999,
-  "linkedin-likes": 2499,
+  "linkedin-likes": 3999,
   "linkedin-usa-connections": 9999,
   "linkedin-usa-post-likes": 4999,
   "linkedin-usa-endorsements": 17999,
@@ -42,7 +42,7 @@ export const SERVICE_PRICES = {
   "tiktok-custom-comments": 1499,
   "tiktok-story-views": 199,
   "tiktok-saves": 299,
-  "x-followers": 1499,
+  "x-followers": 3999,
   "twitter-likes": 499,
   "twitter-views": 49,
   "twitter-retweets": 599,
