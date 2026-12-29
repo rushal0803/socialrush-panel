@@ -1,5 +1,8 @@
 "use client";
 
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
+
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, ChevronDown,  LockKeyhole, Minus, Plus, ShieldCheck } from "lucide-react";
@@ -95,6 +98,7 @@ export default function LinkedInUsaCustomCommentsLanding({ service }: { service:
         main > section:nth-child(2) article { padding-top: 1.5rem; }
       }
     `}</style>
+    <Phase12EditorialSection path="/services/linkedin-usa-custom-comments" />
   </main></PublicShell>;
 }
 

@@ -1,3 +1,4 @@
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock3, Search, ShieldCheck } from "lucide-react";
 import PlatformIcon from "@/components/PlatformIcon";
@@ -162,6 +163,7 @@ export default function PlatformServicesLanding({ platform }: { platform: "linke
             <div className="mt-6 flex flex-wrap gap-3"><Link href={`/services?platform=${platform}`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-[#FF7A00] to-[#FFB000] px-5 text-sm font-black">Browse services</Link><Link href="/contact" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/12 bg-white/[.05] px-5 text-sm font-black">Contact support</Link></div>
           </div>
         </section>
+        <Phase12EditorialSection path={`/services/${platform}`} />
       </main>
     </PublicShell>
   );

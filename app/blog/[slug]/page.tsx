@@ -1,3 +1,4 @@
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -390,6 +391,8 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
               </div>
             </section>
           ) : null}
+
+          <Phase12EditorialSection path={`/blog/${article.slug}`} />
 
           {articleAuthor ? <section className="mt-8 rounded-3xl border border-white/10 bg-[#0E121B] p-6 shadow-[0_14px_34px_rgba(0,0,0,.2)]">
             <h2 className="text-xl font-extrabold text-white">About the author</h2>
