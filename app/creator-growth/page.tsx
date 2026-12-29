@@ -1,3 +1,4 @@
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
 ﻿import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -505,6 +506,7 @@ export default function CreatorGrowthPage() {
             </div>
           </div>
         </section>
+        <Phase12EditorialSection path="/creator-growth" />
       </main>
     </PublicShell>
   );

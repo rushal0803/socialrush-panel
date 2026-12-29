@@ -31,7 +31,7 @@ jobs:
       - name: Complete unit regressions and live catalogue equivalence
         run: npm run test:unit && npm run test:live-service-facts
       - name: Phase 1 canonical and crawl contract tests
-        run: node --test tests/unit/phase1-seo-contract.test.mjs
+        run: node --experimental-strip-types --test tests/unit/phase1-seo-contract.test.mjs tests/unit/gsc-indexing-recovery-20261229.test.mjs tests/unit/phase12-indexing-recovery.test.mjs tests/unit/phase14-blog-differentiation.test.ts
       - name: Verify PR 624 blog image assets
         run: node scripts/seo-blog-assets-check.mjs
       - name: Package quantities, wallet states and customer navigation contracts

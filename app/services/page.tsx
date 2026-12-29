@@ -1,3 +1,4 @@
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
 import type { Metadata } from "next";
 import ServicesStaticSections from "@/components/marketing/services/ServicesStaticSections";
 import ServicesPageContent from "@/components/marketing/services/ServicesPageContent";
@@ -136,6 +137,7 @@ export default async function ServicesPage({ searchParams }: ServicesPageProps) 
         <IndiaGrowthDiscovery />
         <InternationalMarketAuthorityLinks />
         <CrawlPriorityLinks />
+        <Phase12EditorialSection path="/services" />
       </ServicesPageContent>
     </>
   );

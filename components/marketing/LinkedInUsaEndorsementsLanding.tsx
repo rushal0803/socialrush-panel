@@ -1,5 +1,8 @@
 "use client";
 
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
+
+
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, ChevronDown, Link2, LockKeyhole, Minus, Plus, ShieldCheck } from "lucide-react";
@@ -40,6 +43,7 @@ export default function LinkedInUsaEndorsementsLanding({ service }: { service: S
     <section className="border-y border-white/10 bg-[#0d1722] px-4 py-14 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-[.16em] text-[#ffad5e]">How it works</p><ol className="mt-7 grid gap-4 md:grid-cols-5">{["Choose quantity","Enter an eligible profile URL","Name the exact skill","Review live total and terms","Continue securely and track"].map((step,index) => <li key={step} className="border-t border-[#0a66c2] pt-4"><b className="text-[#ffad5e]">0{index + 1}</b><p className="mt-2 text-sm font-bold text-slate-200">{step}</p></li>)}</ol></div></section>
     <section className="px-4 py-16 sm:px-6 lg:px-8"><div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[.72fr_1.28fr]"><div><LockKeyhole className="h-7 w-7 text-[#ffad5e]"/><h2 className="mt-4 text-3xl font-black">Public link. No credentials.</h2></div><div className="grid gap-4 sm:grid-cols-2 text-sm leading-6 text-slate-300"><p><Link2 className="mb-3 h-5 w-5 text-[#79b9ed]"/><b className="block text-white">Public-link ordering</b>Use an eligible public profile URL.</p><p><ShieldCheck className="mb-3 h-5 w-5 text-[#79b9ed]"/><b className="block text-white">Clear order details</b>Review rate, limits, delivery, and support before checkout.</p><p className="sm:col-span-2 border-l-2 border-[#ff8a1f] pl-4 font-bold text-white">SocialRUSH never asks for your LinkedIn password, email password, OTP, or recovery code.</p></div></div></section>
     <section className="border-t border-white/10 bg-[#0d1722] px-4 py-16 sm:px-6 lg:px-8"><div className="mx-auto max-w-4xl"><p className="text-xs font-black uppercase tracking-[.16em] text-[#ffad5e]">Helpful answers</p><h2 className="mt-3 text-3xl font-black">LinkedIn USA Endorsements FAQ</h2><div className="mt-8 divide-y divide-white/10 border-y border-white/10">{faqs.map(([question,answer],index) => <details key={question} open={index === 0} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-black"><span>{question}</span><ChevronDown className="h-5 w-5 shrink-0 text-[#ffad5e] transition group-open:rotate-180"/></summary><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-300">{answer}</p></details>)}</div><div className="mt-9 flex flex-wrap gap-3 text-sm font-bold"><Link href="/pricing" className="border border-white/15 px-4 py-3">Pricing</Link><Link href="/linkedin-followers" className="border border-white/15 px-4 py-3">LinkedIn followers</Link><Link href="/linkedin-growth-india" className="border border-white/15 px-4 py-3">LinkedIn growth hub</Link><Link href="/services" className="border border-white/15 px-4 py-3">All services</Link></div></div></section>
+    <Phase12EditorialSection path="/services/linkedin-usa-endorsements" />
   </main></PublicShell>;
 }
 
