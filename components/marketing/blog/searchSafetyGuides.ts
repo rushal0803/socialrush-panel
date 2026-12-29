@@ -1,4 +1,5 @@
 import type { BlogArticle } from "./blogData";
+import { applyPhase14SafetyEditorial } from "./phase14-guide-content.ts";
 import { getServiceById } from "../../../lib/smm-service-catalog.ts";
 import { safetyPolicyFor, type SafetyIntentPlatform } from "../../../lib/seo/safety-intent.ts";
 
@@ -119,7 +120,7 @@ function buildGuide(config: SafetyGuideConfig): BlogArticle {
   if (!service) throw new Error(`Missing active service for safety guide: ${config.serviceCode}`);
   const policy = safetyPolicyFor(config.platform);
 
-  return {
+  return applyPhase14SafetyEditorial({
     slug: config.slug,
     category: config.category,
     title: config.title,
@@ -260,7 +261,7 @@ function buildGuide(config: SafetyGuideConfig): BlogArticle {
           "Organic content, collaborations, audience development and advertising products officially offered by the platform avoid the specific risks associated with buying a third-party engagement metric.",
       },
     ],
-  };
+  }, { deliveryTime: service.deliveryTime, refillPolicy: service.refillPolicy });
 }
 
 export const searchSafetyGuideArticles: BlogArticle[] = configs.map(buildGuide);

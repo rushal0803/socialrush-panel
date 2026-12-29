@@ -1,4 +1,5 @@
 import type { BlogArticle } from "./blogData";
+import { applyPhase14PriceEditorial } from "./phase14-guide-content.ts";
 import { getServiceById } from "../../../lib/smm-service-catalog.ts";
 
 type GuideConfig = {
@@ -304,7 +305,7 @@ function buildGuide(config: GuideConfig): BlogArticle {
       ...faq, answer: "Select this quantity in the live YouTube subscriber order flow to see the current INR total. The active service rate and permitted quantity range may change; an older article is not a price quote.",
     } : index === 4 ? {...faq, answer: "Check the active service's delivery estimate before checkout. Timing depends on quantity, destination accessibility and platform conditions."} : faq);
   }
-  return article;
+  return applyPhase14PriceEditorial(article);
 }
 
 export const searchDemandPriceGuideArticles: BlogArticle[] = configs.map(buildGuide);
