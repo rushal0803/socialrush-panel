@@ -1,0 +1,3151 @@
+{
+  "candidate": "2df4594a5c69b657a9203f76de2cf6fdad781048",
+  "candidateTree": "4ee9805a299ff998067eae23cdc2b16faa663d32",
+  "source": "Phase 1.1 public crawl, 29 Dec 2026",
+  "rows": [
+    {
+      "path": "/",
+      "canonical": "https://www.getsocialrush.com",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/about",
+      "canonical": "https://www.getsocialrush.com/about",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/press",
+          "label": "SocialRUSH press and media resources"
+        }
+      ]
+    },
+    {
+      "path": "/services",
+      "canonical": "https://www.getsocialrush.com/services",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/compare",
+          "label": "Compare published provider information"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/us/buy-linkedin-followers",
+          "label": "USA LinkedIn follower guidance"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin",
+      "canonical": "https://www.getsocialrush.com/services/linkedin",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Service",
+      "baseline": {
+        "context_in": 1,
+        "depth": 3,
+        "score": 0.352,
+        "words": 535
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-followers",
+          "label": "USA followers"
+        },
+        {
+          "href": "/services/linkedin-usa-connections",
+          "label": "USA connections"
+        },
+        {
+          "href": "/services/linkedin-usa-post-likes",
+          "label": "USA post likes"
+        },
+        {
+          "href": "/services/linkedin-usa-custom-comments",
+          "label": "USA custom comments"
+        },
+        {
+          "href": "/services/linkedin-usa-reposts",
+          "label": "USA reposts"
+        },
+        {
+          "href": "/services/linkedin-usa-endorsements",
+          "label": "USA skill endorsements"
+        },
+        {
+          "href": "/services/linkedin-usa-group-members",
+          "label": "USA group members"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-x",
+      "canonical": "https://www.getsocialrush.com/services/twitter-x",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Service",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.28,
+        "words": 621
+      }
+    },
+    {
+      "path": "/services/tiktok",
+      "canonical": "https://www.getsocialrush.com/services/tiktok",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Service",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.352,
+        "words": 344
+      }
+    },
+    {
+      "path": "/services/telegram",
+      "canonical": "https://www.getsocialrush.com/services/telegram",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 3,
+        "depth": 2,
+        "score": 0.33,
+        "words": 264
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/telegram-post-views",
+          "label": "Post view requirements"
+        },
+        {
+          "href": "/services/telegram-post-reactions",
+          "label": "Reaction requirements"
+        },
+        {
+          "href": "/services/telegram-poll-votes",
+          "label": "Poll vote limitations"
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "canonical": "https://www.getsocialrush.com/pricing",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/packages",
+      "canonical": "https://www.getsocialrush.com/packages",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog",
+      "canonical": "https://www.getsocialrush.com/blog",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/contact",
+      "canonical": "https://www.getsocialrush.com/contact",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/support",
+      "canonical": "https://www.getsocialrush.com/support",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 8,
+        "depth": 1,
+        "score": 0.229,
+        "words": 244
+      }
+    },
+    {
+      "path": "/help-center",
+      "canonical": "https://www.getsocialrush.com/help-center",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 12,
+        "depth": 2,
+        "score": 0.138,
+        "words": 502
+      }
+    },
+    {
+      "path": "/partners",
+      "canonical": "https://www.getsocialrush.com/partners",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 1,
+        "score": 0.057,
+        "words": 172
+      }
+    },
+    {
+      "path": "/press",
+      "canonical": "https://www.getsocialrush.com/press",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Other",
+      "baseline": {
+        "context_in": 0,
+        "depth": 1,
+        "score": 0.058,
+        "words": 333
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/about",
+          "label": "Read the company overview"
+        },
+        {
+          "href": "/contact",
+          "label": "Contact SocialRUSH for clarification"
+        }
+      ]
+    },
+    {
+      "path": "/faq",
+      "canonical": "https://www.getsocialrush.com/faq",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/case-studies",
+      "canonical": "https://www.getsocialrush.com/case-studies",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/reviews",
+      "canonical": "https://www.getsocialrush.com/reviews",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/trust",
+      "canonical": "https://www.getsocialrush.com/trust",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/compare",
+      "canonical": "https://www.getsocialrush.com/compare",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Other",
+      "baseline": {
+        "context_in": 0,
+        "depth": 1,
+        "score": 0.187,
+        "words": 66
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services",
+          "label": "Browse the SocialRUSH catalog"
+        },
+        {
+          "href": "/tools/social-media-growth-planner",
+          "label": "Build a budget and content plan"
+        }
+      ]
+    },
+    {
+      "path": "/compare/ytviews",
+      "canonical": "https://www.getsocialrush.com/compare/ytviews",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.782,
+        "words": 305
+      }
+    },
+    {
+      "path": "/compare/socialking",
+      "canonical": "https://www.getsocialrush.com/compare/socialking",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.782,
+        "words": 313
+      }
+    },
+    {
+      "path": "/compare/media-mister",
+      "canonical": "https://www.getsocialrush.com/compare/media-mister",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.687,
+        "words": 290
+      }
+    },
+    {
+      "path": "/privacy-policy",
+      "canonical": "https://www.getsocialrush.com/privacy-policy",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/refund-policy",
+      "canonical": "https://www.getsocialrush.com/refund-policy",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/terms-and-conditions",
+      "canonical": "https://www.getsocialrush.com/terms-and-conditions",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/tools",
+      "canonical": "https://www.getsocialrush.com/tools",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/tools/instagram-engagement-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/instagram-engagement-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 24,
+        "depth": 2,
+        "score": 0.193,
+        "words": 640
+      }
+    },
+    {
+      "path": "/tools/instagram-follower-growth-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/instagram-follower-growth-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.509,
+        "words": 220
+      }
+    },
+    {
+      "path": "/tools/instagram-reach-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/instagram-reach-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.516,
+        "words": 207
+      }
+    },
+    {
+      "path": "/tools/instagram-story-engagement-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/instagram-story-engagement-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.516,
+        "words": 212
+      }
+    },
+    {
+      "path": "/tools/linkedin-engagement-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/linkedin-engagement-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.299,
+        "words": 211
+      }
+    },
+    {
+      "path": "/tools/social-media-image-resizer",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-image-resizer",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.253,
+        "words": 342
+      }
+    },
+    {
+      "path": "/tools/youtube-thumbnail-preview",
+      "canonical": "https://www.getsocialrush.com/tools/youtube-thumbnail-preview",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.253,
+        "words": 472
+      }
+    },
+    {
+      "path": "/tools/instagram-caption-counter",
+      "canonical": "https://www.getsocialrush.com/tools/instagram-caption-counter",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.471,
+        "words": 173
+      }
+    },
+    {
+      "path": "/tools/utm-link-builder",
+      "canonical": "https://www.getsocialrush.com/tools/utm-link-builder",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 14,
+        "depth": 2,
+        "score": 0.18,
+        "words": 609
+      }
+    },
+    {
+      "path": "/creator-growth",
+      "canonical": "https://www.getsocialrush.com/creator-growth",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.264,
+        "words": 588
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/tools/social-media-growth-planner",
+          "label": "Build a budget and content plan"
+        }
+      ]
+    },
+    {
+      "path": "/social-media-growth-india",
+      "canonical": "https://www.getsocialrush.com/social-media-growth-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 1,
+        "score": 0.365,
+        "words": 1866
+      }
+    },
+    {
+      "path": "/for-brands",
+      "canonical": "https://www.getsocialrush.com/for-brands",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/for-creators",
+      "canonical": "https://www.getsocialrush.com/for-creators",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/for-agencies",
+      "canonical": "https://www.getsocialrush.com/for-agencies",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/instagram-growth-india",
+      "canonical": "https://www.getsocialrush.com/instagram-growth-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/youtube-growth-india",
+      "canonical": "https://www.getsocialrush.com/youtube-growth-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/facebook-growth-india",
+      "canonical": "https://www.getsocialrush.com/facebook-growth-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.306,
+        "words": 1076
+      }
+    },
+    {
+      "path": "/linkedin-growth-india",
+      "canonical": "https://www.getsocialrush.com/linkedin-growth-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/x-growth-india",
+      "canonical": "https://www.getsocialrush.com/x-growth-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.404,
+        "words": 725
+      }
+    },
+    {
+      "path": "/tiktok-growth-india",
+      "canonical": "https://www.getsocialrush.com/tiktok-growth-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Other",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.404,
+        "words": 456
+      }
+    },
+    {
+      "path": "/services/linkedin-usa-connections",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-connections",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 7,
+        "depth": 4,
+        "score": 0.504,
+        "words": 699
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-followers",
+          "label": "Follower option for a different audience goal"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin-usa-post-likes",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-post-likes",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 4,
+        "depth": 4,
+        "score": 0.624,
+        "words": 742
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-reposts",
+          "label": "Compare reposts"
+        },
+        {
+          "href": "/services/linkedin-usa-followers",
+          "label": "Compare follower growth"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin-usa-reposts",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-reposts",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 1,
+        "depth": 4,
+        "score": 0.624,
+        "words": 781
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-post-likes",
+          "label": "Compare post reactions"
+        },
+        {
+          "href": "/services/linkedin-usa-custom-comments",
+          "label": "Compare comment activity"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin-usa-endorsements",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-endorsements",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 3,
+        "depth": 4,
+        "score": 0.373,
+        "words": 666
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-connections",
+          "label": "Compare connection eligibility"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin-usa-group-members",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-group-members",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 6,
+        "depth": 4,
+        "score": 0.403,
+        "words": 768
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-followers",
+          "label": "Compare profile or page followers"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin-usa-followers",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 6,
+        "depth": 4,
+        "score": 0.504,
+        "words": 885
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-connections",
+          "label": "Personal-profile connection option"
+        },
+        {
+          "href": "/services/linkedin-usa-post-likes",
+          "label": "Public post likes option"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/linkedin-usa-custom-comments",
+      "canonical": "https://www.getsocialrush.com/services/linkedin-usa-custom-comments",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 2,
+        "depth": 4,
+        "score": 0.47,
+        "words": 791
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-post-likes",
+          "label": "Compare post-like activity"
+        },
+        {
+          "href": "/services/linkedin-usa-reposts",
+          "label": "Compare repost activity"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/buy-youtube-watch-hours-india",
+      "canonical": "https://www.getsocialrush.com/buy-youtube-watch-hours-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 8,
+        "depth": 1,
+        "score": 0.189,
+        "words": 1351
+      }
+    },
+    {
+      "path": "/tools/youtube-engagement-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/youtube-engagement-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 7,
+        "depth": 2,
+        "score": 0.457,
+        "words": 254
+      }
+    },
+    {
+      "path": "/tools/youtube-revenue-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/youtube-revenue-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.468,
+        "words": 198
+      }
+    },
+    {
+      "path": "/tools/youtube-watch-time-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/youtube-watch-time-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 5,
+        "depth": 2,
+        "score": 0.469,
+        "words": 311
+      }
+    },
+    {
+      "path": "/tools/youtube-subscriber-growth-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/youtube-subscriber-growth-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 11,
+        "depth": 2,
+        "score": 0.753,
+        "words": 233
+      }
+    },
+    {
+      "path": "/tools/youtube-view-growth-rate-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/youtube-view-growth-rate-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.753,
+        "words": 240
+      }
+    },
+    {
+      "path": "/tools/social-media-growth-budget-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-growth-budget-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.518,
+        "words": 208
+      }
+    },
+    {
+      "path": "/tools/social-media-service-cost-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-service-cost-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 8,
+        "depth": 1,
+        "score": 0.518,
+        "words": 267
+      }
+    },
+    {
+      "path": "/tools/social-media-roi-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-roi-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.532,
+        "words": 268
+      }
+    },
+    {
+      "path": "/tools/social-media-cpm-cpc-ctr-calculator",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-cpm-cpc-ctr-calculator",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 7,
+        "depth": 2,
+        "score": 0.532,
+        "words": 264
+      }
+    },
+    {
+      "path": "/tools/creator-growth-checklist",
+      "canonical": "https://www.getsocialrush.com/tools/creator-growth-checklist",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.512,
+        "words": 250
+      }
+    },
+    {
+      "path": "/tools/creator-growth-goal-planner",
+      "canonical": "https://www.getsocialrush.com/tools/creator-growth-goal-planner",
+      "eligible": false,
+      "priority": null,
+      "category": "Tool",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/tools/social-media-growth-audit",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-growth-audit",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 2,
+        "depth": 1,
+        "score": 0.065,
+        "words": 120
+      }
+    },
+    {
+      "path": "/tools/social-media-growth-planner",
+      "canonical": "https://www.getsocialrush.com/tools/social-media-growth-planner",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Tool",
+      "baseline": {
+        "context_in": 0,
+        "depth": 1,
+        "score": 0.0,
+        "words": 0
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/creator-growth",
+          "label": "Creator growth planning resources"
+        },
+        {
+          "href": "/services",
+          "label": "Review available services"
+        }
+      ]
+    },
+    {
+      "path": "/us",
+      "canonical": "https://www.getsocialrush.com/us",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/uk",
+      "canonical": "https://www.getsocialrush.com/uk",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/ca",
+      "canonical": "https://www.getsocialrush.com/ca",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/au",
+      "canonical": "https://www.getsocialrush.com/au",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/ae",
+      "canonical": "https://www.getsocialrush.com/ae",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/sg",
+      "canonical": "https://www.getsocialrush.com/sg",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/us/buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/us/buy-instagram-followers",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.551,
+        "words": 780
+      }
+    },
+    {
+      "path": "/us/buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/us/buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.824,
+        "words": 745
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "Subscriber risks and limitations"
+        }
+      ]
+    },
+    {
+      "path": "/us/buy-youtube-views",
+      "canonical": "https://www.getsocialrush.com/us/buy-youtube-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.817,
+        "words": 729
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-views",
+          "label": "View quality and safety"
+        }
+      ]
+    },
+    {
+      "path": "/us/buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/us/buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.84,
+        "words": 749
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin-usa-followers",
+          "label": "USA LinkedIn follower option"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/services/linkedin-usa-connections",
+          "label": "USA LinkedIn connection option"
+        }
+      ]
+    },
+    {
+      "path": "/uk/buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/uk/buy-instagram-followers",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.534,
+        "words": 763
+      }
+    },
+    {
+      "path": "/uk/buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/uk/buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.824,
+        "words": 740
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "Subscriber policy considerations"
+        }
+      ]
+    },
+    {
+      "path": "/uk/buy-youtube-views",
+      "canonical": "https://www.getsocialrush.com/uk/buy-youtube-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.817,
+        "words": 724
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-views",
+          "label": "View limitations and platform risks"
+        }
+      ]
+    },
+    {
+      "path": "/uk/buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/uk/buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.84,
+        "words": 745
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        }
+      ]
+    },
+    {
+      "path": "/ca/buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/ca/buy-instagram-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.817,
+        "words": 714
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/instagram-growth-india",
+          "label": "Instagram content and engagement guide"
+        },
+        {
+          "href": "/tools/social-media-growth-planner",
+          "label": "Build a budget and content plan"
+        }
+      ]
+    },
+    {
+      "path": "/ca/buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/ca/buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.826,
+        "words": 734
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "Subscriber purchase cautions"
+        }
+      ]
+    },
+    {
+      "path": "/ca/buy-youtube-views",
+      "canonical": "https://www.getsocialrush.com/ca/buy-youtube-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.817,
+        "words": 718
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-views",
+          "label": "View quality and policy risks"
+        }
+      ]
+    },
+    {
+      "path": "/ca/buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/ca/buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.843,
+        "words": 739
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        }
+      ]
+    },
+    {
+      "path": "/au/buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/au/buy-instagram-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.817,
+        "words": 708
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/instagram-growth-india",
+          "label": "Instagram content and engagement guide"
+        },
+        {
+          "href": "/tools/social-media-growth-planner",
+          "label": "Build a budget and content plan"
+        }
+      ]
+    },
+    {
+      "path": "/au/buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/au/buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.826,
+        "words": 728
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "Understand subscriber limitations"
+        }
+      ]
+    },
+    {
+      "path": "/au/buy-youtube-views",
+      "canonical": "https://www.getsocialrush.com/au/buy-youtube-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.817,
+        "words": 712
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-views",
+          "label": "Understand view-count risks"
+        }
+      ]
+    },
+    {
+      "path": "/au/buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/au/buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.843,
+        "words": 733
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        }
+      ]
+    },
+    {
+      "path": "/ae/buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/ae/buy-instagram-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.801,
+        "words": 722
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/instagram-growth-india",
+          "label": "Instagram content and engagement guide"
+        },
+        {
+          "href": "/tools/social-media-growth-planner",
+          "label": "Build a budget and content plan"
+        }
+      ]
+    },
+    {
+      "path": "/ae/buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/ae/buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.815,
+        "words": 742
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "Subscriber risks and channel policy"
+        }
+      ]
+    },
+    {
+      "path": "/ae/buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/ae/buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.828,
+        "words": 747
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        }
+      ]
+    },
+    {
+      "path": "/sg/buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/sg/buy-instagram-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.809,
+        "words": 708
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/instagram-growth-india",
+          "label": "Instagram content and engagement guide"
+        },
+        {
+          "href": "/tools/social-media-growth-planner",
+          "label": "Build a budget and content plan"
+        }
+      ]
+    },
+    {
+      "path": "/sg/buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/sg/buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.818,
+        "words": 728
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "Subscriber eligibility and risks"
+        }
+      ]
+    },
+    {
+      "path": "/sg/buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/sg/buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Country",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.834,
+        "words": 732
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        }
+      ]
+    },
+    {
+      "path": "/buy-instagram-followers-india",
+      "canonical": "https://www.getsocialrush.com/buy-instagram-followers-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Commercial",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/instagram-likes",
+      "canonical": "https://www.getsocialrush.com/instagram-likes",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/instagram-views",
+      "canonical": "https://www.getsocialrush.com/instagram-views",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/buy-instagram-comments-india",
+      "canonical": "https://www.getsocialrush.com/buy-instagram-comments-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 10,
+        "depth": 1,
+        "score": 0.247,
+        "words": 913
+      }
+    },
+    {
+      "path": "/buy-instagram-saves-india",
+      "canonical": "https://www.getsocialrush.com/buy-instagram-saves-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 9,
+        "depth": 1,
+        "score": 0.403,
+        "words": 978
+      }
+    },
+    {
+      "path": "/buy-instagram-shares-india",
+      "canonical": "https://www.getsocialrush.com/buy-instagram-shares-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 9,
+        "depth": 1,
+        "score": 0.403,
+        "words": 937
+      }
+    },
+    {
+      "path": "/youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/youtube-subscribers",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/youtube-likes",
+      "canonical": "https://www.getsocialrush.com/youtube-likes",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/youtube-views",
+      "canonical": "https://www.getsocialrush.com/youtube-views",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/buy-youtube-comments-india",
+      "canonical": "https://www.getsocialrush.com/buy-youtube-comments-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 8,
+        "depth": 1,
+        "score": 0.189,
+        "words": 1045
+      }
+    },
+    {
+      "path": "/linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/linkedin-followers",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/linkedin-likes",
+      "canonical": "https://www.getsocialrush.com/linkedin-likes",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/twitter-followers",
+      "canonical": "https://www.getsocialrush.com/twitter-followers",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/buy-facebook-followers-india",
+      "canonical": "https://www.getsocialrush.com/buy-facebook-followers-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Commercial",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/buy-facebook-group-members-india",
+      "canonical": "https://www.getsocialrush.com/buy-facebook-group-members-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 8,
+        "depth": 1,
+        "score": 0.167,
+        "words": 1083
+      }
+    },
+    {
+      "path": "/facebook-likes",
+      "canonical": "https://www.getsocialrush.com/facebook-likes",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/facebook-views",
+      "canonical": "https://www.getsocialrush.com/facebook-views",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/buy-facebook-shares-india",
+      "canonical": "https://www.getsocialrush.com/buy-facebook-shares-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Commercial",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.241,
+        "words": 1785
+      }
+    },
+    {
+      "path": "/telegram-members",
+      "canonical": "https://www.getsocialrush.com/telegram-members",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/tiktok-followers",
+      "canonical": "https://www.getsocialrush.com/tiktok-followers",
+      "eligible": false,
+      "priority": null,
+      "category": "Other",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/services/telegram-post-views",
+      "canonical": "https://www.getsocialrush.com/services/telegram-post-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.873,
+        "words": 364
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/telegram",
+          "label": "Compare Telegram service types"
+        },
+        {
+          "href": "/services/telegram-post-reactions",
+          "label": "Compare reaction activity"
+        }
+      ]
+    },
+    {
+      "path": "/services/telegram-post-reactions",
+      "canonical": "https://www.getsocialrush.com/services/telegram-post-reactions",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.873,
+        "words": 366
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/telegram",
+          "label": "Compare Telegram service types"
+        },
+        {
+          "href": "/services/telegram-post-views",
+          "label": "Compare post view activity"
+        }
+      ]
+    },
+    {
+      "path": "/services/telegram-poll-votes",
+      "canonical": "https://www.getsocialrush.com/services/telegram-poll-votes",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.781,
+        "words": 381
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/telegram",
+          "label": "Compare Telegram service types"
+        },
+        {
+          "href": "/services/telegram-post-reactions",
+          "label": "Compare post reactions"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-likes",
+      "canonical": "https://www.getsocialrush.com/services/twitter-likes",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 5,
+        "depth": 2,
+        "score": 0.908,
+        "words": 373
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-views",
+          "label": "Compare post view activity"
+        },
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-views",
+      "canonical": "https://www.getsocialrush.com/services/twitter-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 5,
+        "depth": 2,
+        "score": 0.908,
+        "words": 373
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-retweets",
+          "label": "Compare reposts"
+        },
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-retweets",
+      "canonical": "https://www.getsocialrush.com/services/twitter-retweets",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 3,
+        "depth": 2,
+        "score": 0.891,
+        "words": 373
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-views",
+          "label": "Compare post views"
+        },
+        {
+          "href": "/services/twitter-likes",
+          "label": "Compare likes"
+        },
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-crypto-followers",
+      "canonical": "https://www.getsocialrush.com/services/twitter-crypto-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.854,
+        "words": 379
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        },
+        {
+          "href": "/services/twitter-crypto-retweets",
+          "label": "Compare post repost activity"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-crypto-likes",
+      "canonical": "https://www.getsocialrush.com/services/twitter-crypto-likes",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.881,
+        "words": 378
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        },
+        {
+          "href": "/services/twitter-likes",
+          "label": "Compare general post likes"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-crypto-retweets",
+      "canonical": "https://www.getsocialrush.com/services/twitter-crypto-retweets",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.881,
+        "words": 379
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        },
+        {
+          "href": "/services/twitter-retweets",
+          "label": "Compare general reposts"
+        }
+      ]
+    },
+    {
+      "path": "/services/twitter-crypto-custom-comments",
+      "canonical": "https://www.getsocialrush.com/services/twitter-crypto-custom-comments",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Service",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.758,
+        "words": 396
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        },
+        {
+          "href": "/services/twitter-crypto-likes",
+          "label": "Compare crypto post likes"
+        }
+      ]
+    },
+    {
+      "path": "/blog/instagram-followers-upi-payment-guide-india",
+      "canonical": "https://www.getsocialrush.com/blog/instagram-followers-upi-payment-guide-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/how-small-businesses-build-social-proof-online",
+      "canonical": "https://www.getsocialrush.com/blog/how-small-businesses-build-social-proof-online",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.117,
+        "words": 2944
+      }
+    },
+    {
+      "path": "/blog/best-time-to-post-on-instagram-india",
+      "canonical": "https://www.getsocialrush.com/blog/best-time-to-post-on-instagram-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 11,
+        "depth": 2,
+        "score": 0.158,
+        "words": 2978
+      }
+    },
+    {
+      "path": "/blog/why-instagram-followers-drop",
+      "canonical": "https://www.getsocialrush.com/blog/why-instagram-followers-drop",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/how-to-get-1000-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-get-1000-youtube-subscribers",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 9,
+        "depth": 2,
+        "score": 0.2,
+        "words": 2866
+      }
+    },
+    {
+      "path": "/blog/how-to-grow-instagram-followers-organically-india",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-grow-instagram-followers-organically-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/how-to-grow-fast-on-instagram",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-grow-fast-on-instagram",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/youtube-views-get-more-reach",
+      "canonical": "https://www.getsocialrush.com/blog/youtube-views-get-more-reach",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/linkedin-growth-tips-personal-brands",
+      "canonical": "https://www.getsocialrush.com/blog/linkedin-growth-tips-personal-brands",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/consistent-engagement-builds-trust",
+      "canonical": "https://www.getsocialrush.com/blog/consistent-engagement-builds-trust",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.434,
+        "words": 1582
+      }
+    },
+    {
+      "path": "/blog/choose-the-right-social-media-service",
+      "canonical": "https://www.getsocialrush.com/blog/choose-the-right-social-media-service",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 5,
+        "depth": 2,
+        "score": 0.505,
+        "words": 1400
+      }
+    },
+    {
+      "path": "/blog/social-media-campaign-mistakes-to-avoid",
+      "canonical": "https://www.getsocialrush.com/blog/social-media-campaign-mistakes-to-avoid",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.511,
+        "words": 1203
+      }
+    },
+    {
+      "path": "/blog/how-to-grow-instagram-followers-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-grow-instagram-followers-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.541,
+        "words": 1415
+      }
+    },
+    {
+      "path": "/blog/instagram-followers-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/instagram-followers-price-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.555,
+        "words": 1438
+      }
+    },
+    {
+      "path": "/blog/is-it-safe-to-buy-instagram-followers",
+      "canonical": "https://www.getsocialrush.com/blog/is-it-safe-to-buy-instagram-followers",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.534,
+        "words": 1356
+      }
+    },
+    {
+      "path": "/blog/how-to-increase-youtube-subscribers-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-increase-youtube-subscribers-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 3,
+        "depth": 2,
+        "score": 0.565,
+        "words": 1374
+      }
+    },
+    {
+      "path": "/blog/social-media-growth-strategy-indian-creators",
+      "canonical": "https://www.getsocialrush.com/blog/social-media-growth-strategy-indian-creators",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.426,
+        "words": 1770
+      }
+    },
+    {
+      "path": "/blog/youtube-views-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/youtube-views-price-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.554,
+        "words": 1434
+      }
+    },
+    {
+      "path": "/blog/linkedin-followers-for-business-growth",
+      "canonical": "https://www.getsocialrush.com/blog/linkedin-followers-for-business-growth",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.536,
+        "words": 1392
+      }
+    },
+    {
+      "path": "/blog/best-social-media-growth-services-for-indian-creators",
+      "canonical": "https://www.getsocialrush.com/blog/best-social-media-growth-services-for-indian-creators",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/how-to-increase-instagram-followers-safely-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-increase-instagram-followers-safely-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.541,
+        "words": 1426
+      }
+    },
+    {
+      "path": "/blog/instagram-followers-vs-engagement",
+      "canonical": "https://www.getsocialrush.com/blog/instagram-followers-vs-engagement",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 10,
+        "depth": 2,
+        "score": 0.235,
+        "words": 2765
+      }
+    },
+    {
+      "path": "/blog/how-to-promote-new-youtube-channel-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-promote-new-youtube-channel-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.57,
+        "words": 1412
+      }
+    },
+    {
+      "path": "/blog/how-to-get-more-youtube-views-on-new-videos",
+      "canonical": "https://www.getsocialrush.com/blog/how-to-get-more-youtube-views-on-new-videos",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.587,
+        "words": 1414
+      }
+    },
+    {
+      "path": "/blog/linkedin-profile-growth-tips-for-business-owners",
+      "canonical": "https://www.getsocialrush.com/blog/linkedin-profile-growth-tips-for-business-owners",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 3,
+        "depth": 2,
+        "score": 0.536,
+        "words": 1361
+      }
+    },
+    {
+      "path": "/blog/facebook-page-growth-tips-for-local-businesses",
+      "canonical": "https://www.getsocialrush.com/blog/facebook-page-growth-tips-for-local-businesses",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.405,
+        "words": 1906
+      }
+    },
+    {
+      "path": "/blog/why-public-link-ordering-is-safer",
+      "canonical": "https://www.getsocialrush.com/blog/why-public-link-ordering-is-safer",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 7,
+        "depth": 2,
+        "score": 0.511,
+        "words": 1272
+      }
+    },
+    {
+      "path": "/blog/how-social-media-growth-campaigns-work",
+      "canonical": "https://www.getsocialrush.com/blog/how-social-media-growth-campaigns-work",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 2,
+        "depth": 2,
+        "score": 0.507,
+        "words": 1470
+      }
+    },
+    {
+      "path": "/blog/youtube-subscribers-vs-views-india",
+      "canonical": "https://www.getsocialrush.com/blog/youtube-subscribers-vs-views-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 13,
+        "depth": 2,
+        "score": 0.197,
+        "words": 2237
+      }
+    },
+    {
+      "path": "/blog/youtube-channel-readiness-checklist",
+      "canonical": "https://www.getsocialrush.com/blog/youtube-channel-readiness-checklist",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 1,
+        "depth": 2,
+        "score": 0.234,
+        "words": 712
+      }
+    },
+    {
+      "path": "/blog/social-media-campaign-budget-planning-india",
+      "canonical": "https://www.getsocialrush.com/blog/social-media-campaign-budget-planning-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/instagram-followers-vs-likes-india",
+      "canonical": "https://www.getsocialrush.com/blog/instagram-followers-vs-likes-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/linkedin-followers-vs-engagement-india",
+      "canonical": "https://www.getsocialrush.com/blog/linkedin-followers-vs-engagement-india",
+      "eligible": false,
+      "priority": null,
+      "category": "Blog",
+      "baseline": {
+        "context_in": null,
+        "depth": null,
+        "score": null,
+        "words": null
+      }
+    },
+    {
+      "path": "/blog/facebook-followers-vs-engagement-india",
+      "canonical": "https://www.getsocialrush.com/blog/facebook-followers-vs-engagement-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.286,
+        "words": 2157
+      }
+    },
+    {
+      "path": "/blog/youtube-subscribers-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/youtube-subscribers-price-in-india",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 17,
+        "depth": 2,
+        "score": 0.627,
+        "words": 1087
+      }
+    },
+    {
+      "path": "/blog/linkedin-followers-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/linkedin-followers-price-in-india",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 8,
+        "depth": 2,
+        "score": 0.842,
+        "words": 1088
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        },
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-linkedin-followers",
+          "label": "LinkedIn follower risks"
+        }
+      ]
+    },
+    {
+      "path": "/blog/facebook-followers-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/facebook-followers-price-in-india",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.799,
+        "words": 1096
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/buy-facebook-followers-india",
+          "label": "Current Facebook follower options"
+        },
+        {
+          "href": "/facebook-growth-india",
+          "label": "Facebook organic growth guide"
+        }
+      ]
+    },
+    {
+      "path": "/blog/twitter-followers-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/twitter-followers-price-in-india",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 5,
+        "depth": 2,
+        "score": 0.842,
+        "words": 1140
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-twitter-followers",
+          "label": "X follower risks"
+        }
+      ]
+    },
+    {
+      "path": "/blog/telegram-members-price-in-india",
+      "canonical": "https://www.getsocialrush.com/blog/telegram-members-price-in-india",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.764,
+        "words": 1085
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/telegram",
+          "label": "Compare Telegram service types"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-telegram-members",
+          "label": "Telegram membership risks"
+        }
+      ]
+    },
+    {
+      "path": "/blog/is-it-safe-to-buy-youtube-subscribers",
+      "canonical": "https://www.getsocialrush.com/blog/is-it-safe-to-buy-youtube-subscribers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 5,
+        "depth": 2,
+        "score": 0.908,
+        "words": 1187
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-views",
+          "label": "How view risks differ"
+        }
+      ]
+    },
+    {
+      "path": "/blog/is-it-safe-to-buy-youtube-views",
+      "canonical": "https://www.getsocialrush.com/blog/is-it-safe-to-buy-youtube-views",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.908,
+        "words": 1191
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/youtube-growth-india",
+          "label": "YouTube audience development guide"
+        },
+        {
+          "href": "/blog/is-it-safe-to-buy-youtube-subscribers",
+          "label": "How subscriber risks differ"
+        }
+      ]
+    },
+    {
+      "path": "/blog/is-it-safe-to-buy-linkedin-followers",
+      "canonical": "https://www.getsocialrush.com/blog/is-it-safe-to-buy-linkedin-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 6,
+        "depth": 2,
+        "score": 0.825,
+        "words": 1158
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/linkedin-growth-india",
+          "label": "LinkedIn organic growth guide"
+        },
+        {
+          "href": "/services/linkedin",
+          "label": "Compare LinkedIn service types"
+        }
+      ]
+    },
+    {
+      "path": "/blog/is-it-safe-to-buy-twitter-followers",
+      "canonical": "https://www.getsocialrush.com/blog/is-it-safe-to-buy-twitter-followers",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 4,
+        "depth": 2,
+        "score": 0.824,
+        "words": 1188
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/twitter-x",
+          "label": "Compare X service types"
+        },
+        {
+          "href": "/blog/twitter-followers-price-in-india",
+          "label": "Follower price comparison"
+        }
+      ]
+    },
+    {
+      "path": "/blog/is-it-safe-to-buy-telegram-members",
+      "canonical": "https://www.getsocialrush.com/blog/is-it-safe-to-buy-telegram-members",
+      "eligible": true,
+      "priority": "P1",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 3,
+        "depth": 2,
+        "score": 0.806,
+        "words": 1188
+      },
+      "expectedEditorialLinks": [
+        {
+          "href": "/services/telegram",
+          "label": "Compare Telegram service types"
+        },
+        {
+          "href": "/blog/telegram-members-price-in-india",
+          "label": "Membership price comparison"
+        }
+      ]
+    },
+    {
+      "path": "/blog/instagram-views-vs-reach",
+      "canonical": "https://www.getsocialrush.com/blog/instagram-views-vs-reach",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 13,
+        "depth": 2,
+        "score": 0.148,
+        "words": 1350
+      }
+    },
+    {
+      "path": "/blog/linkedin-followers-vs-connections",
+      "canonical": "https://www.getsocialrush.com/blog/linkedin-followers-vs-connections",
+      "eligible": true,
+      "priority": "P2",
+      "category": "Blog",
+      "baseline": {
+        "context_in": 13,
+        "depth": 2,
+        "score": 0.163,
+        "words": 1237
+      }
+    }
+  ],
+  "stopWords": [
+    "a",
+    "about",
+    "above",
+    "across",
+    "after",
+    "afterwards",
+    "again",
+    "against",
+    "all",
+    "almost",
+    "alone",
+    "along",
+    "already",
+    "also",
+    "although",
+    "always",
+    "am",
+    "among",
+    "amongst",
+    "amoungst",
+    "amount",
+    "an",
+    "and",
+    "another",
+    "any",
+    "anyhow",
+    "anyone",
+    "anything",
+    "anyway",
+    "anywhere",
+    "are",
+    "around",
+    "as",
+    "at",
+    "back",
+    "be",
+    "became",
+    "because",
+    "become",
+    "becomes",
+    "becoming",
+    "been",
+    "before",
+    "beforehand",
+    "behind",
+    "being",
+    "below",
+    "beside",
+    "besides",
+    "between",
+    "beyond",
+    "bill",
+    "both",
+    "bottom",
+    "but",
+    "by",
+    "call",
+    "can",
+    "cannot",
+    "cant",
+    "co",
+    "con",
+    "could",
+    "couldnt",
+    "cry",
+    "de",
+    "describe",
+    "detail",
+    "do",
+    "done",
+    "down",
+    "due",
+    "during",
+    "each",
+    "eg",
+    "eight",
+    "either",
+    "eleven",
+    "else",
+    "elsewhere",
+    "empty",
+    "enough",
+    "etc",
+    "even",
+    "ever",
+    "every",
+    "everyone",
+    "everything",
+    "everywhere",
+    "except",
+    "few",
+    "fifteen",
+    "fifty",
+    "fill",
+    "find",
+    "fire",
+    "first",
+    "five",
+    "for",
+    "former",
+    "formerly",
+    "forty",
+    "found",
+    "four",
+    "from",
+    "front",
+    "full",
+    "further",
+    "get",
+    "give",
+    "go",
+    "had",
+    "has",
+    "hasnt",
+    "have",
+    "he",
+    "hence",
+    "her",
+    "here",
+    "hereafter",
+    "hereby",
+    "herein",
+    "hereupon",
+    "hers",
+    "herself",
+    "him",
+    "himself",
+    "his",
+    "how",
+    "however",
+    "hundred",
+    "i",
+    "ie",
+    "if",
+    "in",
+    "inc",
+    "indeed",
+    "interest",
+    "into",
+    "is",
+    "it",
+    "its",
+    "itself",
+    "keep",
+    "last",
+    "latter",
+    "latterly",
+    "least",
+    "less",
+    "ltd",
+    "made",
+    "many",
+    "may",
+    "me",
+    "meanwhile",
+    "might",
+    "mill",
+    "mine",
+    "more",
+    "moreover",
+    "most",
+    "mostly",
+    "move",
+    "much",
+    "must",
+    "my",
+    "myself",
+    "name",
+    "namely",
+    "neither",
+    "never",
+    "nevertheless",
+    "next",
+    "nine",
+    "no",
+    "nobody",
+    "none",
+    "noone",
+    "nor",
+    "not",
+    "nothing",
+    "now",
+    "nowhere",
+    "of",
+    "off",
+    "often",
+    "on",
+    "once",
+    "one",
+    "only",
+    "onto",
+    "or",
+    "other",
+    "others",
+    "otherwise",
+    "our",
+    "ours",
+    "ourselves",
+    "out",
+    "over",
+    "own",
+    "part",
+    "per",
+    "perhaps",
+    "please",
+    "put",
+    "rather",
+    "re",
+    "same",
+    "see",
+    "seem",
+    "seemed",
+    "seeming",
+    "seems",
+    "serious",
+    "several",
+    "she",
+    "should",
+    "show",
+    "side",
+    "since",
+    "sincere",
+    "six",
+    "sixty",
+    "so",
+    "some",
+    "somehow",
+    "someone",
+    "something",
+    "sometime",
+    "sometimes",
+    "somewhere",
+    "still",
+    "such",
+    "system",
+    "take",
+    "ten",
+    "than",
+    "that",
+    "the",
+    "their",
+    "them",
+    "themselves",
+    "then",
+    "thence",
+    "there",
+    "thereafter",
+    "thereby",
+    "therefore",
+    "therein",
+    "thereupon",
+    "these",
+    "they",
+    "thick",
+    "thin",
+    "third",
+    "this",
+    "those",
+    "though",
+    "three",
+    "through",
+    "throughout",
+    "thru",
+    "thus",
+    "to",
+    "together",
+    "too",
+    "top",
+    "toward",
+    "towards",
+    "twelve",
+    "twenty",
+    "two",
+    "un",
+    "under",
+    "until",
+    "up",
+    "upon",
+    "us",
+    "very",
+    "via",
+    "was",
+    "we",
+    "well",
+    "were",
+    "what",
+    "whatever",
+    "when",
+    "whence",
+    "whenever",
+    "where",
+    "whereafter",
+    "whereas",
+    "whereby",
+    "wherein",
+    "whereupon",
+    "wherever",
+    "whether",
+    "which",
+    "while",
+    "whither",
+    "who",
+    "whoever",
+    "whole",
+    "whom",
+    "whose",
+    "why",
+    "will",
+    "with",
+    "within",
+    "without",
+    "would",
+    "yet",
+    "you",
+    "your",
+    "yours",
+    "yourself",
+    "yourselves"
+  ]
+}
