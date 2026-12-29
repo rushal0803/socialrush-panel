@@ -26,17 +26,17 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: audit
           persist-credentials: false
-      - name: Checkout exact Phase 1.3 remediation source
+      - name: Checkout exact Phase 1.4 editorial source
         uses: actions/checkout@v4
         with:
-          ref: 6202938855bae37a42f479de76a6aec4b9282794
+          ref: 446edf6e050991ceda1fabb7c18d6c5b079509ac
           path: candidate
           persist-credentials: false
       - name: Assert exact candidate tree
         working-directory: candidate
         run: |
-          test "$(git rev-parse HEAD)" = "6202938855bae37a42f479de76a6aec4b9282794"
-          test "$(git rev-parse 'HEAD^{tree}')" = "b5c4af467e858d98d35b62f17d6f6e76d257f669"
+          test "$(git rev-parse HEAD)" = "446edf6e050991ceda1fabb7c18d6c5b079509ac"
+          test "$(git rev-parse 'HEAD^{tree}')" = "b49ac8d060ba9fe722760acc64eb3758082bc919"
           git diff --exit-code
       - uses: actions/setup-node@v4
         with:
