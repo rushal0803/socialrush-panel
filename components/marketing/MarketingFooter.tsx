@@ -11,10 +11,10 @@ import { customerGuidance } from "@/lib/trust/customer-guidance";
 type FooterGroup = { title: string; links: readonly (readonly [string, string])[] };
 
 const groups: readonly FooterGroup[] = [
-  { title: "Services", links: [["Instagram", "/services?platform=instagram"], ["YouTube", "/services?platform=youtube"], ["Facebook", "/services?platform=facebook"], ["LinkedIn", "/services?platform=linkedin"], ["X / Twitter", "/services?platform=x"], ["TikTok", "/services?platform=tiktok"], ["Telegram", "/services?platform=telegram"]] },
+  { title: "Services", links: [["Instagram", "/instagram-growth-india"], ["YouTube", "/youtube-growth-india"], ["Facebook", "/facebook-growth-india"], ["LinkedIn", "/services/linkedin"], ["X / Twitter", "/services/twitter-x"], ["TikTok", "/services/tiktok"], ["Telegram", "/services/telegram"]] },
   { title: "Company", links: [["About Us", "/about"], ["Pricing", "/pricing"], ["Packages", "/packages"], ["Case Studies", "/case-studies"], ["Blog", "/blog"], ["Partners", "/partners"], ["Press", "/press"], ["Contact", "/contact"]] },
   { title: "Support", links: [["FAQ", "/faq"], ["Help / Support", "/support"], ["How It Works", "/#how-it-works"], ["Refund Policy", "/refund-policy"], ["Privacy Policy", "/privacy-policy"], ["Terms of Service", "/terms-and-conditions"]] },
-  { title: "Resources", links: [["For Brands", "/for-brands"], ["For Creators", "/for-creators"], ["For Agencies", "/for-agencies"], ["Creator Tools", "/tools"], ["Growth Planner", "/tools/social-media-growth-planner"], ["Growth Guides", "/blog"], ["Customer Safety", "/trust"], ["Compare Services", "/compare"], ["Customer Reviews", "/reviews"]] },
+  { title: "Resources", links: [["For Brands", "/for-brands"], ["For Creators", "/for-creators"], ["For Agencies", "/for-agencies"], ["Creator Tools", "/tools"], ["Creator Growth", "/creator-growth"], ["TikTok Growth Guide", "/tiktok-growth-india"], ["Growth Planner", "/tools/social-media-growth-planner"], ["Growth Guides", "/blog"], ["Customer Safety", "/trust"], ["Compare Services", "/compare"], ["Customer Reviews", "/reviews"]] },
   { title: "Markets", links: [["United States", "/us"], ["United Kingdom", "/uk"], ["Canada", "/ca"], ["Australia", "/au"], ["United Arab Emirates", "/ae"], ["Singapore", "/sg"]] },
 ] as const;
 
