@@ -39,6 +39,7 @@ for (const row of expectedPrice) {
     for(const qty of [1000,5000,10000]){
       const total = Math.round((service.pricePer1000*qty/1000)*100)/100;
       assert.ok(originalPrice.tips.some(t=>t.includes(money(total))));
+      assert.ok(article.intro.includes(money(total)), `intro must retain the catalog total for ${qty}`);
     }
     assert.ok(article.relatedLinks?.some(l=>l.href===row.url));
     assert.equal(originalPrice.contextualLink?.href,row.url);

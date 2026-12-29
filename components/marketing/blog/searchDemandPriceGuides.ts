@@ -305,7 +305,13 @@ function buildGuide(config: GuideConfig): BlogArticle {
       ...faq, answer: "Select this quantity in the live YouTube subscriber order flow to see the current INR total. The active service rate and permitted quantity range may change; an older article is not a price quote.",
     } : index === 4 ? {...faq, answer: "Check the active service's delivery estimate before checkout. Timing depends on quantity, destination accessibility and platform conditions."} : faq);
   }
-  return applyPhase14PriceEditorial(article);
+  const revised = applyPhase14PriceEditorial(article);
+  if (revised !== article && rate !== null) {
+    // Preserve the catalog-derived intro totals alongside the distinct editorial
+    // copy. Checkout remains authoritative; never hard-code current prices.
+    revised.intro += ` Catalog planning totals: 1K is ${money(oneK.total)}, 5K is ${money(fiveK.total)} and 10K is ${money(tenK.total)}.`;
+  }
+  return revised;
 }
 
 export const searchDemandPriceGuideArticles: BlogArticle[] = configs.map(buildGuide);
