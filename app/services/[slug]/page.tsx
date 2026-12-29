@@ -1,3 +1,4 @@
+import Phase12EditorialSection from "@/components/seo/Phase12EditorialSection";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -899,6 +900,7 @@ export default async function ServiceSeoPage({
             <CrossSellRecommendations serviceCode={params.slug} />
           ) : null}
         </div>
+        <Phase12EditorialSection path={`/services/${params.slug}`} />
       </main>
       {catalogService && cro ? (
         <ServiceOrderStickyCta

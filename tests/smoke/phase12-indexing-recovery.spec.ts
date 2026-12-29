@@ -5,6 +5,9 @@ import { getPhase12Editorial } from "../../lib/seo/phase12-editorial";
 // live provider state; existing smoke tests verify planner interaction and checkout.
 const routes = [
   "/services", "/services/linkedin", "/services/telegram", "/services/twitter-likes",
+  "/services/telegram-post-views", "/services/telegram-post-reactions", "/services/telegram-poll-votes",
+  "/services/twitter-views", "/services/twitter-retweets", "/services/twitter-crypto-followers",
+  "/services/twitter-crypto-likes", "/services/twitter-crypto-retweets", "/services/twitter-crypto-custom-comments",
   "/about", "/press", "/compare", "/creator-growth",
   "/us/buy-linkedin-followers", "/ca/buy-youtube-views", "/ae/buy-instagram-followers",
   "/blog/is-it-safe-to-buy-youtube-subscribers", "/blog/linkedin-followers-price-in-india",

@@ -26,7 +26,8 @@
       "review/socialrush-premium-phases-1-2-integration": false,
       "feat/dashboard-premium-ux-overhaul": false,
       "fix/seo-indexing-recovery-20261229": false,
-      "fix/seo-indexing-phase12-20261229": false
+      "fix/seo-indexing-phase12-20261229": false,
+      "fix/seo-phase13-rendering-20261229": false
     }
   },
   "regions": [

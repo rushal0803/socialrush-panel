@@ -53,6 +53,7 @@ test("shared country, blog, catalog and planner renderers use the actual canonic
     ["components/marketing/services/CountryServiceLandingPage.tsx", "path={path}"],
     ["app/blog/[slug]/page.tsx", 'path={`/blog/${article.slug}`}'],
     ["components/marketing/services/PremiumCatalogServiceLanding.tsx", "path={resolvedCanonicalPath}"],
+    ["app/services/[slug]/page.tsx", 'path={`/services/${params.slug}`}'],
     ["components/marketing/GrowthTools.tsx", 'path="/tools/social-media-growth-planner"'],
     ["app/compare/page.tsx", 'path="/compare"'],
     ["app/press/page.tsx", 'path="/press"'],
@@ -64,4 +65,11 @@ test("shared country, blog, catalog and planner renderers use the actual canonic
 });
 test("new draft branch does not automatically deploy", () => {
   assert.equal(JSON.parse(source("vercel.json")).git.deploymentEnabled["fix/seo-indexing-phase12-20261229"], false);
+});
+
+test("Phase 1.3 fallback remediation is confined to a deployment-disabled branch", () => {
+  assert.equal(JSON.parse(source("vercel.json")).git.deploymentEnabled["fix/seo-phase13-rendering-20261229"], false);
+  const generic = source("app/services/[slug]/page.tsx");
+  assert.equal(generic.split('<Phase12EditorialSection path={`/services/${params.slug}`} />').length - 1, 1);
+  assert.ok(generic.indexOf('<Phase12EditorialSection path={`/services/${params.slug}`} />') < generic.lastIndexOf("</main>"));
 });
